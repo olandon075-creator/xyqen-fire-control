@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>MLS-Ω Atlas Fire Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg:#07090c; --surface:#10151c; --surface2:#161d26; --fg:#e6edf2;
+  --muted:#7a8a98; --accent:#6ec8d4; --accent-dim:#3a8a96;
+  --ok:#5dcaa0; --warn:#d4a85a; --danger:#d4656a; --border:#1e2a36;
+  --mono:"IBM Plex Mono", ui-monospace, monospace;
+  --sans:"IBM Plex Sans", system-ui, sans-serif;
+  --action-h:60px; --tab-h:46px; --foot-h:26px;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { height:100%; background:var(--bg); color:var(--fg); font-family:var(--sans); overflow-x:hidden; }
+button, .row { touch-action:manipulation; }
+button:not(:disabled), [role=button] { cursor:pointer; }
+#app { display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
+header { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left)); border-bottom:1px solid var(--border); background:var(--surface2); }
+.brand { display:flex; align-items:center; gap:8px; }
+.omega { font-size:22px; color:var(--accent); font-weight:600; }
+.logo { font-family:var(--mono); font-size:13px; letter-spacing:.18em; }
+.sub { font-family:var(--mono); font-size:10px; letter-spacing:.16em; color:var(--muted); }
+.chain { font-family:var(--mono); font-size:10px; letter-spacing:.08em; display:flex; gap:6px; }
+.chain .on { color:var(--accent); }
+.chain .fire { color:var(--danger); }
+.chain .off { color:var(--muted); }
+.stats { display:flex; flex-wrap:wrap; gap:14px; margin-left:auto; }
+.stat { display:flex; flex-direction:column; align-items:flex-end; font-family:var(--mono); }
+.stat b { font-size:9px; color:var(--muted); letter-spacing:.1em; font-weight:400; }
+.stat span { font-size:12px; font-weight:500; }
+.ok { color:var(--ok); } .warn { color:var(--warn); } .danger { color:var(--danger); } .accent { color:var(--accent); }
+@media (max-width:1023px) {
+  .hide-mob { display:none !important; }
+  .grid { gap:4px; padding:4px; padding-bottom:calc(var(--action-h) + var(--tab-h) + 48px + 12px + env(safe-area-inset-bottom)); }
+  .ph { padding:5px 10px; }
+  .banner { padding:8px 10px; }
+}
+.cmdbar { display:flex; gap:6px; padding:6px 8px calc(6px + env(safe-area-inset-bottom)); padding-left:calc(8px + env(safe-area-inset-left)); padding-right:calc(8px + env(safe-area-inset-right)); border-top:1px solid var(--border); background:var(--surface2); position:fixed; left:0; right:0; bottom:0; z-index:60; }
+.cmdbar .btn { flex:1; min-height:48px; font-size:12px; font-weight:600; }
+.btn { min-height:44px; padding:0 10px; border:1px solid var(--border); background:var(--surface2); color:var(--fg); font-family:var(--mono); font-size:11px; letter-spacing:.06em; border-radius:4px; }
+.btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+.btn:disabled { opacity:.4; cursor:not-allowed; }
+.btn.active { border-color:var(--accent); color:var(--accent); background:rgba(110,200,212,.1); }
+.btn.fire { border-color:var(--danger); color:var(--danger); background:rgba(212,101,106,.15); }
+.btn.fire:hover:not(:disabled) { background:var(--danger); color:#fff; }
+.btn.danger:hover:not(:disabled) { border-color:var(--danger); color:var(--danger); }
+.btn.mini { min-height:28px; padding:0 8px; font-size:11px; }
+.mtabs { display:flex; gap:4px; padding:4px 6px; border-top:1px solid var(--border); background:var(--surface2); position:fixed; left:0; right:0; bottom:calc(var(--action-h) + env(safe-area-inset-bottom)); z-index:60; overflow-x:auto; padding-left:calc(6px + env(safe-area-inset-left)); padding-right:calc(6px + env(safe-area-inset-right)); }
+.mtabs button { flex:1; min-height:38px; min-width:56px; padding:0 8px; background:transparent; border:0; color:var(--muted); font-family:var(--mono); font-size:12px; letter-spacing:.06em; border-radius:4px; }
+.mtabs button.on { color:var(--accent); background:var(--surface); }
+footer { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:4px calc(12px + env(safe-area-inset-right)) 4px calc(12px + env(safe-area-inset-left)); border-top:1px solid var(--border); background:var(--surface2); font-family:var(--mono); font-size:12px; position:fixed; left:0; right:0; bottom:calc(var(--action-h) + var(--tab-h) + env(safe-area-inset-bottom)); z-index:60; min-height:var(--foot-h); }
+footer #foot-msg { flex:1; min-width:0; text-align:center; color:var(--muted); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+footer #foot-ll { color:var(--muted); white-space:nowrap; }
+.grid { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); gap:6px; padding:6px; padding-bottom:calc(var(--action-h) + var(--tab-h) + var(--foot-h) + 16px + env(safe-area-inset-bottom)); overflow:auto; }
+.panel { display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden; background:var(--surface); border:1px solid var(--border); border-radius:6px; }
+.ph { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:6px 12px; border-bottom:1px solid var(--border); background:var(--surface2); font-family:var(--mono); font-size:12px; letter-spacing:.08em; color:var(--accent-dim); }
+.ph-right { display:flex; align-items:center; gap:6px; margin-left:auto; }
+.badge { background:var(--bg); color:var(--accent); font-size:10px; padding:2px 8px; border-radius:3px; white-space:nowrap; }
+.pill { font-size:10px; padding:2px 8px; border-radius:3px; font-family:var(--mono); white-space:nowrap; }
+.pill.live { background:rgba(93,202,160,.15); color:var(--ok); }
+.pill.degraded { background:rgba(212,168,90,.15); color:var(--warn); }
+.pill.stale { background:rgba(212,168,90,.15); color:var(--warn); }
+.pill.offline { background:rgba(212,101,106,.15); color:var(--danger); }
+.pill.idle { background:var(--bg); color:var(--muted); }
+.canvas-wrap { position:relative; flex:1; min-height:240px; background:var(--bg); }
+.p-radar .canvas-wrap { min-height:62vh; min-height:62dvh; }
+canvas { position:absolute; inset:0; width:100%; height:100%; }
+.list { flex:none; overflow:visible; font-family:var(--mono); font-size:11px; }
+.row { display:grid; width:100%; border:0; background:transparent; color:inherit; text-align:left; border-bottom:1px solid var(--border); padding:8px 12px; min-height:48px; align-items:center; }
+.row:hover { background:var(--surface2); }
+.row.sel { background:rgba(110,200,212,.12); border-left:3px solid var(--accent); }
+.row.locked { background:rgba(93,202,160,.1); border-left:3px solid var(--ok); }
+.row.trk { border-left:3px solid var(--warn); }
+.row.trk.sel { border-left-color:var(--accent); }
+.trk-row { grid-template-columns:minmax(0,1fr) minmax(0,0.85fr) 30px 40px 56px; padding:6px 10px; min-height:44px; }
+.adsb-row { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 52px; }
+.metrics { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); flex:none; overflow:visible; }
+.metric { background:var(--surface); padding:8px 10px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.metric b { font-family:var(--mono); font-size:10px; color:var(--muted); font-weight:400; letter-spacing:.08em; }
+.metric span { font-family:var(--mono); font-size:14px; color:var(--accent); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.banner { font-family:var(--mono); font-size:13px; font-weight:600; letter-spacing:.06em; padding:10px 12px; border-bottom:1px solid var(--border); }
+.banner.ok { background:rgba(93,202,160,.15); color:var(--ok); }
+.banner.bad { background:rgba(212,101,106,.15); color:var(--danger); }
+.banner.idle { color:var(--accent); }
+.tape { position:relative; height:32px; border-top:1px solid var(--border); background:var(--bg); padding:0 12px; flex:none; }
+.energy { position:relative; height:20px; border-top:1px solid var(--border); background:var(--bg); flex:none; }
+.energy .fill { height:100%; background:rgba(110,200,212,.7); }
+.energy span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:10px; letter-spacing:.08em; }
+.panel-actions { display:flex; gap:6px; padding:8px; border-top:1px solid var(--border); }
+.panel-actions .btn { flex:1; min-height:48px; font-size:12px; font-weight:600; }
+.sys { padding:8px 0; font-family:var(--mono); font-size:11px; overflow:visible; flex:none; }
+.sys-row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:3px 12px; min-height:26px; }
+.ecm-row { padding:3px 12px 5px; }
+.ecm-row .sys-row { padding:0; min-height:22px; }
+.ecm-bar { height:6px; background:var(--bg); overflow:hidden; margin-top:3px; }
+.ecm-bar > div { height:100%; background:var(--danger); }
+.adsb-foot { border-top:1px solid var(--border); font-family:var(--mono); font-size:11px; padding:4px 0; }
+.adsb-foot .lbl { font-size:9px; letter-spacing:.1em; color:var(--muted); padding:3px 12px 0; }
+.hidden { display:none !important; }
+/* boot splash + scope vignette + panel fade (3D overhaul polish) */
+#boot { position:fixed; inset:0; z-index:200; background:#05080c; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; animation:bootfade .45s ease .75s forwards; }
+#boot .omega { font-size:44px; }
+#boot .b1 { font-family:var(--mono); font-size:14px; letter-spacing:.3em; color:var(--fg); }
+#boot .b2 { font-family:var(--mono); font-size:10px; letter-spacing:.2em; color:var(--muted); }
+#boot .bbar { width:180px; height:2px; background:var(--border); overflow:hidden; }
+#boot .bbar i { display:block; height:100%; width:40%; background:var(--accent); animation:bootbar .8s ease-in-out infinite alternate; }
+@keyframes bootbar { from { margin-left:0; } to { margin-left:60%; } }
+@keyframes bootfade { to { opacity:0; visibility:hidden; } }
+.canvas-wrap::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:1; background:radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.38) 100%); }
+.panel { animation:panelIn .28s ease; }
+@keyframes panelIn { from { opacity:0; transform:translateY(4px); } }
+.btn, .row { transition:border-color .18s ease, background-color .18s ease, color .18s ease; }
+.view-hint { position:absolute; left:8px; bottom:8px; font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--muted); background:rgba(7,9,12,.75); padding:3px 8px; border-radius:3px; pointer-events:none; z-index:2; }
+.sat-attr { position:absolute; right:8px; bottom:8px; font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--muted); background:rgba(7,9,12,.75); padding:3px 8px; border-radius:3px; pointer-events:none; z-index:2; }
+.proxy { display:flex; gap:6px; padding:8px; border-bottom:1px solid var(--border); }
+.proxy input { flex:1; min-width:0; min-height:44px; background:var(--bg); border:1px solid var(--border); color:var(--fg); font-family:var(--mono); font-size:11px; padding:0 8px; border-radius:4px; }
+#traj { position:relative; height:72px; min-height:72px; width:100%; border-top:1px solid var(--border); background:var(--bg); flex:1; }
+@media (max-width:1023px) {
+  /* iPhone: let the DOCUMENT scroll instead of an inner .grid scroller.
+     The 100dvh + overflow:hidden app with an inner scroller never let the
+     Safari toolbar collapse, made the fixed bottom bars jump when dvh
+     changed, and clipped content — the page felt broken on iPhone. With
+     document scroll the toolbar collapses on scroll, the sticky header
+     stays put, and every panel is reachable. Radar drops from 62dvh to
+     38dvh so the scope no longer eats the whole phone screen. */
+  #app { height:auto; min-height:100dvh; overflow:visible; }
+  header { position:sticky; top:0; z-index:50; }
+  .grid { overflow:visible; }
+  .p-radar .canvas-wrap { min-height:38vh; min-height:38dvh; }
+}
+@media (min-width:1024px) {
+  #app { height:auto; min-height:100dvh; overflow:visible; }
+  header { position:sticky; top:0; z-index:50; padding-top:4px; padding-bottom:4px; }
+  .cmdbar { position:static; padding:4px 12px; border-top:0; border-bottom:1px solid var(--border); background:var(--surface); }
+  .cmdbar .btn { flex:0 1 auto; min-height:30px; font-size:11px; }
+  .mtabs { display:none; }
+  footer { position:static; padding:5px 16px; min-height:0; }
+  .grid { overflow:visible; padding:6px; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(260px,.95fr); grid-template-rows:auto auto auto auto; grid-template-areas:"radar tracks ecm" "radar fsol msl" "radar sys adsb" "radar detail log"; }
+  .p-radar { grid-area:radar; align-self:stretch; } .p-adsb { grid-area:adsb; }
+  .p-tracks { grid-area:tracks; } .p-fsol { grid-area:fsol; } .p-msl { grid-area:msl; }
+  .p-sys { grid-area:sys; } .p-ecm { grid-area:ecm; }
+  .p-detail { grid-area:detail; } .p-log { grid-area:log; }
+  .p-radar .canvas-wrap { min-height:520px; }
+  .list { flex:1; }
+  .p-fsol .metrics, .p-msl .metrics { grid-template-columns:repeat(3,1fr); }
+  .metric { padding:5px 8px; }
+  .metric span { font-size:13px; }
+  .ph { padding:5px 10px; }
+  .panel-actions { padding:6px 8px; }
+  .panel-actions .btn { min-height:32px; }
+  .banner { padding:8px 12px; }
+  .row { min-height:0; padding:5px 10px; }
+  .sys-row { padding:2px 12px; min-height:24px; }
+}
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } #boot { display:none !important; } }
+/* contact details + engagement log + nearest-aircraft + header polish (overhaul) */
+header { background:linear-gradient(180deg,#18222e 0%,var(--surface2) 100%); border-bottom:1px solid var(--border); box-shadow:inset 0 -1px 0 rgba(110,200,212,.18); }
+.omega { text-shadow:0 0 12px rgba(110,200,212,.55); }
+.ph { background:linear-gradient(90deg, rgba(110,200,212,.07), transparent 55%), var(--surface2); }
+.pill.live { animation:livepulse 2.4s ease-in-out infinite; }
+@keyframes livepulse { 0%,100% { box-shadow:0 0 0 0 rgba(93,202,160,0); } 50% { box-shadow:0 0 0 3px rgba(93,202,160,.18); } }
+.detail { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); }
+.detail .metric span { font-size:13px; }
+.detail-empty { grid-column:1 / -1; background:var(--surface); padding:10px 12px; font-family:var(--mono); font-size:11px; color:var(--muted); }
+.log-list { font-family:var(--mono); font-size:11px; }
+.log-row { display:flex; gap:8px; align-items:baseline; padding:5px 12px; border-bottom:1px solid var(--border); min-height:28px; }
+.log-row .lt { color:var(--muted); font-size:10px; white-space:nowrap; }
+.log-row .lk { font-weight:600; width:52px; flex:none; }
+.log-row .lx { color:var(--fg); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.log-row.k-FIRE .lk { color:var(--danger); }
+.log-row.k-SPLASH .lk { color:var(--ok); }
+.log-row.k-MISS .lk { color:var(--warn); }
+.log-row.k-LOCK .lk { color:var(--accent); }
+.log-empty { padding:10px 12px; color:var(--muted); font-family:var(--mono); font-size:11px; }
+.nearest-row { display:flex; justify-content:space-between; gap:8px; padding:4px 12px; font-family:var(--mono); font-size:11px; border-top:1px solid var(--border); }
+.nearest-row b { color:var(--warn); font-weight:600; }
+/* watch volume + traffic alerts (targeting upgrade) */
+.watch { display:flex; gap:6px; align-items:center; padding:6px 8px; border-bottom:1px solid var(--border); font-family:var(--mono); font-size:11px; }
+.watch span { color:var(--muted); letter-spacing:.08em; }
+.watch #watch-v { color:var(--warn); font-weight:600; }
+.watch #watch-n { color:var(--muted); }
+.cpa-row { display:flex; justify-content:space-between; gap:8px; padding:3px 12px; font-family:var(--mono); font-size:11px; min-height:26px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="boot"><div class="omega">Ω</div><div class="b1">MLS-Ω ATLAS</div><div class="b2">INITIALIZING AESA · TWS</div><div class="bbar"><i></i></div></div>
+  <header>
+    <div class="brand">
+      <div class="omega">Ω</div>
+      <div><div class="logo">MLS-Ω ATLAS</div><div class="sub">FIRE CONTROL · SIMULATION</div></div>
+    </div>
+    <div class="chain hide-mob" id="chain"></div>
+    <div class="stats">
+      <div class="stat hide-mob"><b>MODE</b><span id="st-mode">SEARCH</span></div>
+      <div class="stat hide-mob"><b>SCAN</b><span id="st-scan">TWS</span></div>
+      <div class="stat"><b>ADS-B</b><span id="st-adsb" class="warn">IDLE</span></div>
+      <div class="stat"><b>WPN</b><span id="st-wpn">AIM-120D ×4</span></div>
+      <div class="stat hide-mob"><b>TIME</b><span id="st-time">——:——:——Z</span></div>
+    </div>
+  </header>
+  <div class="cmdbar" id="cmds"><button class="btn" data-act="lock" id="cmd-lock">LOCK</button><button class="btn" data-act="arm" id="cmd-arm">ARM</button><button class="btn fire" data-act="fire" id="cmd-fire">FIRE ×4</button><button class="btn" data-act="scanbreak" id="cmd-scan">SCAN/BREAK</button></div>
+  <nav class="mtabs" id="mtabs"><button data-tab="trk" class="on">TRACKS</button><button data-tab="adsb">ADS-B</button><button data-tab="fsol">FSOL</button><button data-tab="wpn">MSL</button><button data-tab="sys">SYS</button></nav>
+  <main class="grid">
+    <section class="panel p-radar"><div class="ph"><span id="radar-title">AESA SCOPE</span><span class="ph-right"><span class="badge" id="rng-badge">250 KM</span><button class="btn mini" data-act="zoomIn">Z+</button><button class="btn mini" data-act="zoomOut">Z−</button><button class="btn mini" data-act="hdg" id="hdg-btn">N-UP</button><button class="btn mini" id="view3d-btn" data-act="view3d">2D</button><button class="btn mini" id="ovl-btn" data-act="ovl">OVL</button><button class="btn mini" id="snd-btn" data-act="snd">SND</button></span></div><div class="canvas-wrap" id="radar-wrap"><canvas id="radar"></canvas><div class="view-hint hidden" id="view3d-hint">DRAG ORBIT · PINCH / WHEEL ZOOM · R AUTO-ROTATE</div><div class="sat-attr hidden" id="sat-attr">SAT IMAGERY © NASA BLUE MARBLE</div></div></section>
+    <section class="panel p-fsol"><div class="ph">FIRE CONTROL <span class="badge" id="law-badge">STANDBY</span></div><div class="banner idle" id="fsol-banner">NO TRACK — DESIGNATE A CONTACT</div><div class="metrics" id="fsol-metrics"></div><div class="tape" id="tape"><div style="position:absolute;left:12px;right:12px;top:14px;height:1px;background:var(--border)"></div><div id="tape-rmin" style="position:absolute;top:10px;left:12px;height:8px;background:rgba(212,101,106,.4)"></div><div id="tape-nez" style="position:absolute;top:10px;height:8px;background:rgba(93,202,160,.35)"></div><div id="tape-marker" style="position:absolute;top:1px;width:1px;height:20px;background:var(--fg)"></div><span id="tape-lab" style="position:absolute;bottom:2px;left:12px;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--fg)"></span></div><div class="panel-actions"><button class="btn fire" id="btn-commit">LOCK</button><button class="btn" id="btn-pdf">PDF</button></div><div class="energy"><div class="fill" id="energy"></div><span id="energy-lab">WEAPON ENERGY 92%</span></div></section>
+    <section class="panel p-tracks" data-tab="trk"><div class="ph">TRACK FILE <span class="ph-right"><span style="color:var(--muted);font-size:10px">▼ THREAT</span><span class="badge" id="trk-n">0</span></span></div><div class="list" id="trk-list"></div></section>
+    <section class="panel p-detail" data-tab="trk"><div class="ph">CONTACT <span class="ph-right"><span class="badge" id="det-id">—</span></span></div><div class="detail" id="trk-detail"></div></section>
+    <section class="panel p-adsb" data-tab="adsb"><div class="ph">LIVE ADS-B <span class="ph-right"><span class="pill idle" id="adsb-pill">IDLE</span><span class="badge" id="adsb-n">0</span></span></div><div class="proxy" id="proxy-box"><input id="proxy-url" placeholder="Custom proxy URL (optional)" /><button class="btn" id="proxy-save">SAVE</button></div><div class="watch"><span>WATCH</span><button class="btn mini" data-act="watchMinus">−</button><span id="watch-v">50 KM</span><button class="btn mini" data-act="watchPlus">+</button><span id="watch-n">0 IN VOL</span></div><div class="list" id="adsb-list"></div><div class="adsb-foot" id="adsb-foot"></div></section>
+    <section class="panel p-msl" data-tab="wpn"><div class="ph">MISSILE TELEMETRY <span class="badge" id="msl-badge">SAFE</span></div><div class="metrics" id="msl-metrics"></div><canvas id="traj"></canvas></section>
+    <section class="panel p-sys" data-tab="sys"><div class="ph">SYSTEM</div><div class="sys" id="sys"><div class="sys-row"><span style="color:var(--muted)">AESA</span><span class="ok">ONLINE</span></div><div class="sys-row"><span style="color:var(--muted)">IR FPA</span><span class="ok">ONLINE</span></div><div class="sys-row"><span style="color:var(--muted)">INS</span><span class="ok">ALIGNED</span></div><div class="sys-row"><span style="color:var(--muted)">DATALINK</span><span class="ok">SECURE</span></div><div class="sys-row"><span style="color:var(--muted)">ADS-B</span><span id="sys-adsb" class="ok">IDLE</span></div><div class="sys-row"><span style="color:var(--muted)">ARM</span><span id="sys-arm" class="ok">SAFE</span></div><div class="sys-row"><span style="color:var(--muted)">WEAPON</span><select id="wsel" style="background:var(--bg);color:var(--accent);border:1px solid var(--border);min-height:32px"><option>AIM-120D</option><option>AIM-9X</option><option>AIM-260</option></select></div><label class="sys-row"><span style="color:var(--muted)">AUTO CUE</span><input type="checkbox" id="acue" checked></label><label class="sys-row"><span style="color:var(--muted)">TRAINING</span><input type="checkbox" id="trn" checked></label><label class="sys-row"><span style="color:var(--muted)">OVERRIDE</span><input type="checkbox" id="ovr"></label><label class="sys-row"><span style="color:var(--muted)">SALVO</span><input type="checkbox" id="salvo"></label><div style="padding:6px 12px;font-family:var(--mono);font-size:10px;line-height:1.5;color:var(--warn)">SIMULATION — TRAINING CONSOLE ONLY. Pk, WEZ and firing solutions are unvalidated model outputs, not real-world probabilities. Do not use operationally.</div><div id="pk-cal"></div><div id="sys-log"></div></div></section>
+    <section class="panel p-ecm" data-tab="sys"><div class="ph">COUNTERMEASURES</div><div class="sys" id="ecm"><div class="ecm-row"><div class="sys-row"><span>JAMMING</span><span id="ecm-jam-v" style="color:var(--muted)">0 dB</span></div><div class="ecm-bar"><div id="ecm-jam-bar"></div></div></div><div class="ecm-row"><div class="sys-row"><span>CHAFF</span><span id="ecm-chaff-v" style="color:var(--muted)">CLEAR</span></div><div class="ecm-bar"><div id="ecm-chaff-bar"></div></div></div><div class="ecm-row"><div class="sys-row"><span>FLARES</span><span id="ecm-flares-v" style="color:var(--muted)">CLEAR</span></div><div class="ecm-bar"><div id="ecm-flares-bar"></div></div></div><div class="sys-row" style="border-top:1px solid var(--border)"><span style="color:var(--muted)">THREAT</span><span id="ecm-threat" class="ok">NO THREAT</span></div></div></section>
+    <section class="panel p-log" data-tab="sys"><div class="ph">ENGAGEMENT LOG <span class="ph-right"><span class="badge" id="log-n">0</span></span></div><div class="log-list" id="eng-log"></div></section>
+  </main>
+  <footer>
+    <span id="foot-mode" class="accent">SEARCH</span>
+    <span id="foot-msg">MLS-Ω ATLAS — SEARCHING VOLUME</span>
+    <span class="hide-mob" style="color:var(--muted)">C commit · L lock · A arm · F fire · P fsol</span>
+    <span id="foot-ll" class="hide-mob" style="color:var(--muted)"></span>
+  </footer>
+</div>
+<script>
+(() => {
+const CYAN="#6ec8d4", OK="#5dcaa0", WARN="#d4a85a", DANGER="#d4656a", MUTED="#7a8a98", FG="#e6edf2";
+const OWN=0.28;
+const WPN = {
+  "AIM-9X": { name:"AIM-9X", prefix:"SIDEWINDER", profile:"IIR PURE PURSUIT → TERM-OGL", vo:0.72, voBoost:0.98, accel:0.42, rMax:22, rNez:12, rMin:0.7, boostS:3.2, termKm:6, loft:false, irOnly:true, nPrime:4.6, gMax:38 },
+  "AIM-120D": { name:"AIM-120D", prefix:"AMRAAM", profile:"LOFT-APN → MID-APN → TERM-OGL", vo:1.05, voBoost:1.38, accel:0.28, rMax:160, rNez:55, rMin:3.5, boostS:6.4, termKm:14, loft:true, irOnly:false, nPrime:3.6, gMax:32 },
+  "AIM-260": { name:"AIM-260", prefix:"JATM", profile:"LOFT-APN → MID-JDATM → TERM-AESA", vo:1.28, voBoost:1.62, accel:0.34, rMax:200, rNez:80, rMin:5, boostS:8, termKm:16, loft:true, irOnly:false, nPrime:4.1, gMax:36 }
+};
+const SEEDS = [
+  { hex:"trn0", id:"TRN-01", type:"F-16C", brg:28, dist:42, hdg:208, spd:0.26, alt:28000, mil:true },
+  { hex:"trn1", id:"TRN-02", type:"Su-35S", brg:310, dist:36, hdg:40, spd:0.28, alt:32000, mil:true },
+  { hex:"trn2", id:"TRN-03", type:"MiG-29", brg:95, dist:24, hdg:95, spd:0.24, alt:18000, mil:true },
+  { hex:"trn3", id:"TRN-04", type:"F-15E", brg:175, dist:68, hdg:355, spd:0.3, alt:36000, mil:true },
+  { hex:"trn4", id:"TRN-05", type:"J-20", brg:250, dist:54, hdg:70, spd:0.32, alt:40000, mil:true },
+  { hex:"trn5", id:"TRN-06", type:"Tu-95", brg:140, dist:88, hdg:220, spd:0.18, alt:25000, mil:true }
+];
+const wrap = d => ((d%360)+360)%360;
+const shortest = (a,b) => ((b-a+540)%360)-180;
+const polar = (r,b) => { const rad=b*Math.PI/180; return { x:Math.sin(rad)*r, y:-Math.cos(rad)*r }; };
+const hav = (a,b,c,d) => {
+  const R=6371, dLat=(c-a)*Math.PI/180, dLon=(d-b)*Math.PI/180;
+  const x=Math.sin(dLat/2)**2 + Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
+};
+const brgDeg = (a,b,c,d) => {
+  const dLon=(d-b)*Math.PI/180;
+  const y=Math.sin(dLon)*Math.cos(c*Math.PI/180);
+  const x=Math.cos(a*Math.PI/180)*Math.sin(c*Math.PI/180)-Math.sin(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.cos(dLon);
+  return wrap(Math.atan2(y,x)*180/Math.PI);
+};
+const tBrg = t => wrap(Math.atan2(t.x,-t.y)*180/Math.PI);
+const closing = t => { const r=Math.hypot(t.x,t.y)||0.01; return (-(t.x*t.vx+t.y*t.vy)/r)*1000; };
+// True proportional navigation + augmented PN (APN). The lateral command is
+// a = N * Vc * λ̇ (perpendicular to the line of sight), plus the APN term
+// (N/2) * aT⊥ — the target's acceleration perpendicular to LOS — so the
+// missile leads a maneuvering target instead of chasing its current point.
+// tax/tay are the FILTERED target acceleration (km/s²); 0 = plain PN.
+// Positions are km, velocities km/s, accel km/s², 1 g = 0.00981 km/s².
+function pn(mx,my,mvx,mvy,tx,ty,tvx,tvy,nP,gMax,tax,tay){
+  const rx=tx-mx, ry=ty-my, r2=rx*rx+ry*ry, r=Math.sqrt(r2)||0.001;
+  const vrx=tvx-mvx, vry=tvy-mvy, vc=Math.max(0.02,-(rx*vrx+ry*vry)/r), los=(rx*vry-ry*vrx)/r2;
+  // LOS unit (e_r) and LOS-perpendicular unit (e_l)
+  const erx=rx/r, ery=ry/r, elx=-ry/r, ely=rx/r;
+  const aTperp=(tax||0)*elx+(tay||0)*ely; // target accel across the LOS
+  const aLat=nP*vc*los + (nP/2)*aTperp;   // km/s²
+  let ax=aLat*elx, ay=aLat*ely;
+  const a=Math.hypot(ax,ay), aMax=(gMax*9.81)/1000;
+  if(a>aMax){ ax*=aMax/a; ay*=aMax/a; }
+  return { ax, ay, vc, r, nCmd:a/0.00981, losRate:los };
+}
+// ---- Fallback helpers ----
+// fin(v,d): finite number or a safe default — displayed values must never
+// be NaN/Infinity, even if an upstream computation goes bad.
+const fin=(v,d)=>isFinite(v)?v:(d===undefined?0:d);
+// ---- Pk calibration: predicted Pk vs observed outcomes ----
+// Every resolved engagement records its launch Pk and hit/miss to
+// localStorage. A global calibration multiplier nudges predicted Pk toward
+// observed hit rates (bounded, conservative steps). With <5 samples the
+// model is uncalibrated and the multiplier stays 1.0. Corrupt or missing
+// data falls back to defaults with an "UNCALIBRATED" note in the UI.
+const PKCAL_KEY="mls-pk-cal-v1";
+const PKCAL_BUCKETS=[[0.05,0.3],[0.3,0.5],[0.5,0.68],[0.68,0.85],[0.85,0.97]];
+const pkCal={
+  data:{records:[], mult:1},
+  load(){
+    try{
+      const raw=localStorage.getItem(PKCAL_KEY); if(!raw) return;
+      const d=JSON.parse(raw);
+      if(!d||!Array.isArray(d.records)) return;
+      d.records=d.records.filter(r=>r&&isFinite(r.pk)&&r.pk>=0.05&&r.pk<=0.97&&(r.hit===0||r.hit===1));
+      this.data={records:d.records.slice(-500), mult:(isFinite(d.mult)?Math.max(0.7,Math.min(1.3,d.mult)):1)};
+    }catch(_){ this.data={records:[], mult:1}; }
+  },
+  save(){ try{ localStorage.setItem(PKCAL_KEY, JSON.stringify(this.data)); }catch(_){} },
+  mult(){ return this.data.records.length<5 ? 1 : this.data.mult; },
+  record(pk, hit){
+    if(!isFinite(pk)) return;
+    this.data.records.push({pk:+pk.toFixed(3), hit:hit?1:0, ts:Date.now()});
+    if(this.data.records.length>500) this.data.records=this.data.records.slice(-500);
+    // Re-tune: observed/predicted ratio over buckets with >=5 samples.
+    const buckets=PKCAL_BUCKETS.map(([lo,hi])=>{ const rs=this.data.records.filter(r=>r.pk>=lo&&r.pk<hi); return rs.length>=5?{obs:rs.reduce((a,r)=>a+r.hit,0), pred:rs.reduce((a,r)=>a+r.pk,0)}:null; }).filter(Boolean);
+    if(buckets.length){
+      const obs=buckets.reduce((a,b)=>a+b.obs,0), pred=buckets.reduce((a,b)=>a+b.pred,0);
+      if(pred>0){
+        const target=Math.max(0.7,Math.min(1.3,obs/pred));
+        // Conservative step: move at most 0.02 per new record.
+        this.data.mult=Math.max(0.7,Math.min(1.3,this.data.mult+Math.max(-0.02,Math.min(0.02,target-this.data.mult))));
+      }
+    }
+    this.save();
+  },
+  stats(){
+    const rows=PKCAL_BUCKETS.map(([lo,hi])=>{
+      const rs=this.data.records.filter(r=>r.pk>=lo&&r.pk<hi);
+      const n=rs.length, obs=rs.reduce((a,r)=>a+r.hit,0), pred=rs.reduce((a,r)=>a+r.pk,0);
+      return {lo,hi,n,obs,pred,obsRate:n?obs/n:null,predRate:n?pred/n:null};
+    });
+    return {n:this.data.records.length, mult:this.mult(), calibrated:this.data.records.length>=5, rows};
+  }
+};
+pkCal.load();
+// Filter fallbacks: divergence reset threshold (km) and APN accel-jump
+// threshold (km/s^2 per update). A residual above the reset threshold means
+// the filter has diverged from the measurement and must re-acquire.
+const FILTER_RESET_KM=3.0;
+const APN_JUMP_MAX=0.01;
+// Salvo: two-round ripple for high-threat targets or low-Pk shots.
+const SALVO_THREAT=70, SALVO_DELAY_S=4;
+function salvoQualifies(t, ic){
+  if(!t) return false;
+  const th=t.threat??threatScore(t);
+  return th>=SALVO_THREAT || (ic && ic.pk<0.8 && (ic.commit==="CLEARED"||ic.commit==="MARGINAL"));
+}
+// Firing solution from the FILTERED target state (alpha-beta estimate via
+// filterNow), never from a single raw sample. Collision-course intercept
+// (lead pursuit: the intercept point is the predicted target position at
+// time-to-go), kinematic launch acceptability region, CBDR check, and a
+// multiplicative Pk model (range × aspect × maneuver × time × jam × SNR).
+function intercept(t, spec, jam){
+  // Fallback: invalid inputs (null track, bad spec, non-finite state) yield
+  // NO SOLUTION, never a NaN firing solution in the UI.
+  if(!t||!spec||!isFinite(t.x)||!isFinite(t.y)||!isFinite(spec.vo)||spec.vo<=0) return null;
+  const Vo=spec.vo; // missile avg speed, km/s
+  const n=filterNow(t); // current filtered estimate (dead-reckoned to now)
+  const tvx=n.vx, tvy=n.vy, tax=n.ax, tay=n.ay;
+  const Rx=n.x, Ry=n.y, R=Math.hypot(Rx,Ry)||0.01;
+  const a=tvx*tvx+tvy*tvy-Vo*Vo, b=2*(Rx*tvx+Ry*tvy), c=Rx*Rx+Ry*Ry;
+  let tti=R/Vo;
+  if(Math.abs(a)>1e-9){ const disc=b*b-4*a*c; if(disc>=0){ const s=[(-b+Math.sqrt(disc))/(2*a),(-b-Math.sqrt(disc))/(2*a)].filter(x=>x>0.6); if(s.length) tti=Math.min(...s); } }
+  tti=Math.max(1.4, Math.min(tti,480));
+  const ix=Rx+tvx*tti+0.5*tax*tti*tti, iy=Ry+tvy*tti+0.5*tay*tti*tti;
+  const iRange=Math.hypot(ix,iy), iBrg=wrap(Math.atan2(ix,-iy)*180/Math.PI);
+  const cls=(R*1000)/tti, lead=shortest(t.brg,iBrg);
+  const tgtHdg=wrap(Math.atan2(tvx,-tvy)*180/Math.PI);
+  const aspOff=Math.abs(shortest(iBrg,tgtHdg+180));
+  const aspect=aspOff<40?"HEAD-ON":aspOff<100?"BEAM":"TAIL";
+  const hca=Math.abs(shortest(tgtHdg,iBrg));
+  // --- LOS rate + CBDR (constant bearing, decreasing range) ---
+  const losRate=(Rx*tvy-Ry*tvx)/(R*R); // rad/s, signed
+  const brgRateDeg=losRate*57.2958;
+  // CBDR needs the TRUE range rate (dR/dt), not the intercept closing
+  // speed: an opening target can still have a positive intercept closure
+  // (the missile can catch it from behind) but it is not on a collision
+  // course. rangeRate > 0 means the range is actually decreasing.
+  const rangeRate=-(Rx*tvx+Ry*tvy)/R*1000; // m/s, + = closing
+  const cbdr=Math.abs(brgRateDeg)<0.15 && rangeRate>50; // tight: a crossing target at 36 km already shows ~0.44°/s
+  // --- Kinematic launch acceptability region (WEZ from physics) ---
+  // Max range grows head-on (closure helps) and with altitude (thin air),
+  // and shrinks against a fast target (it outruns the missile's energy).
+  const tgtMs=(t.gs||0)*0.514, mslMs=Vo*1000;
+  const aspF=aspect==="HEAD-ON"?1.30:aspect==="BEAM"?1.05:0.85;
+  const altF=1+0.12*Math.min(1,(t.alt||0)/40000);
+  const spdF=Math.max(0.55, 1-0.30*(tgtMs/mslMs));
+  const rMaxEff=spec.rMax*aspF*altF*spdF;
+  const rNezEff=spec.rNez*aspF*altF*spdF;
+  const rMinEff=spec.rMin*(aspect==="TAIL"?1.25:1);
+  // G-limit: lateral accel the missile must pull at launch to hold the LOS.
+  const vc0=Math.max(20, cls);
+  const aReq=Math.abs(spec.nPrime*vc0*losRate/1000); // km/s²
+  const aMax=(spec.gMax*9.81)/1000;
+  let larLimit="";
+  if(R>rMaxEff) larLimit="RANGE";
+  else if(R<rMinEff) larLimit="RANGE";
+  else if(aReq>aMax) larLimit="G-LIMIT";
+  else if(aspect==="TAIL" && spec.irOnly) larLimit="ASPECT";
+  // --- Pk: multiplicative model (launch × guidance × fuzing) ---
+  let fRange=1;
+  if(R>rNezEff) fRange=Math.exp(-Math.pow((R-rNezEff)/Math.max(1,rMaxEff-rNezEff),2)*1.0);
+  else if(R<rMinEff) fRange=0.55;
+  const fAsp=spec.irOnly?(aspect==="TAIL"?1.0:aspect==="BEAM"?0.85:0.8):(aspect==="HEAD-ON"?1.0:aspect==="BEAM"?0.85:0.72);
+  const aTmag=Math.hypot(tax,tay)*1000; // m/s²
+  const fMan=1-Math.min(0.35, (aTmag/(spec.gMax*9.81))*0.5);
+  const fTime=tti>120?0.85:tti>60?0.92:1;
+  const fJam=1-Math.min(0.25,(jam||0)/400);
+  const fSnr=(t.snr||16)<12?0.94:1;
+  let pk=0.95*fRange*fAsp*fMan*fTime*fJam*fSnr;
+  const pkRaw=Math.max(0.05,Math.min(0.97,pk));
+  // Pk calibration: nudge the model prediction toward observed hit rates.
+  // Uncalibrated (<5 samples) the multiplier is 1.0 — the raw model.
+  const calMult=pkCal.mult();
+  pk=Math.max(0.05,Math.min(0.97,pkRaw*calMult));
+  const nPrime=spec.nPrime+(aspect==="HEAD-ON"?0.3:0)+(R<40?0.4:0);
+  const gCmd=Math.max(0.2,nPrime*(cls/340)*0.35);
+  const wezBand=R<rMinEff?"INSIDE MIN":R<=rNezEff?"INSIDE NEZ":R<=rMaxEff?"RNEZ–RMAX":"OUTSIDE";
+  let commit="HOLD";
+  if(t.status==="LOCKED"||t.status==="FIRE"){
+    if(R<rMinEff) commit="TOO CLOSE";
+    else if(R>rMaxEff) commit="OUT OF WEZ";
+    else if(jam>62) commit="NO SHOOT";
+    else if(aReq>aMax) commit="NO SHOOT";
+    else if(R<=rNezEff && pk>=0.68 && tti<90) commit="CLEARED";
+    else if(pk>=0.5) commit="MARGINAL";
+    else commit="NO SHOOT";
+  } else commit = (R<=rMaxEff && R>rMinEff) ? "IN WEZ" : "OUT";
+  const law = (t.status==="LOCKED"||t.status==="FIRE")
+    ? (spec.irOnly ? (tti>8?"IR-PP":"TERM-OGL") : tti>28?(spec.loft?"LOFT-APN":"MID-APN"):tti>9?"MID-APN":"TERM-OGL")
+    : t.status==="TRACK" ? "INTERCEPT" : "STANDBY";
+  // Fallback: clamp any non-finite output to a safe value so the UI never
+  // shows NaN — a bad computation degrades to a zeroed solution, not a crash.
+  const out={ tti, ix, iy, iRange, iBrg, closing:cls, lead, aspect, pk, pkRaw, pkCal:calMult, nPrime, gCmd, commit, law, rMax:spec.rMax, rNez:spec.rNez, rMin:spec.rMin, rMaxEff, rNezEff, rMinEff, larLimit, cbdr, brgRate:brgRateDeg, losRate, rangeRate, launchAz:iBrg, hca, tof:tti, loft:spec.loft?Math.min(18,4+R/14):0, wezBand };
+  for(const k of ["tti","ix","iy","iRange","iBrg","closing","lead","nPrime","gCmd","rMaxEff","rNezEff","rMinEff","brgRate","losRate","rangeRate","launchAz","hca","tof","loft"]) if(!isFinite(out[k])) out[k]=0;
+  if(!isFinite(out.pk)||out.pk<0.05||out.pk>0.97) out.pk=0.5;
+  if(!isFinite(out.pkRaw)) out.pkRaw=out.pk;
+  return out;
+}
+function braa(t, aspect){ const fl=Math.round(t.alt/100); const hot=aspect==="HEAD-ON"?"HOT":aspect==="BEAM"?"FLANK":"TAIL"; return `${String(t.brg.toFixed(0)).padStart(3,"0")}/${t.range.toFixed(0)} FL${String(fl).padStart(3,"0")} ${hot}`; }
+function inhibit(commit, ov){ if(!commit) return "NO SOLUTION"; if(ov) return ""; if(commit==="TOO CLOSE") return "INSIDE Rmin"; if(commit==="OUT OF WEZ"||commit==="OUT") return "OUTSIDE Rmax"; if(commit==="NO SHOOT") return "NO SHOOT"; return ""; }
+
+const sim = {
+  own:{ lat:40.7128, lon:-74.006, alt:0, heading:0 },
+  mode:"SEARCH", scanMode:"TWS", selected:null, tracks:[], adsb:[], adsbStatus:"IDLE", adsbSource:"", liveSeen:false, adsbLastPoll:-1e9,
+  radarRange:250, headingUp:false, autoCue:true, training:true, override:false, armed:false,
+  weapon:"AIM-120D", loadout:{ "AIM-120D":4, "AIM-9X":2, "AIM-260":3 },
+  missile:null, missiles:[], salvo:localStorage.getItem("mls-salvo")==="1", intercept:null, scanAngle:0, energy:92, jam:0, chaff:0, flares:0, clock:0, flash:0,
+  watchKm: Number(localStorage.getItem("mls-watch"))||50, cpaAlerts:[],
+  message:"MLS-Ω ATLAS — SEARCHING VOLUME", log:[], proxy: localStorage.getItem("mls-proxy") || ""
+};
+function log(kind, text){ sim.log.unshift({ t:Date.now(), kind, text }); if(sim.log.length>48) sim.log.pop(); }
+// ---- sound effects (WebAudio, OFF by default) ----
+let soundOn = localStorage.getItem("mls-snd") === "1";
+let audioCtx = null;
+function beep(freq, dur, type, gain, when){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    const t0 = audioCtx.currentTime + (when||0);
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(gain||0.08, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0+dur+0.02);
+  }catch(_){}
+}
+function sfx(kind){
+  if(!soundOn) return;
+  if(kind==="lock"){ beep(880,0.07,"square",0.05); beep(1320,0.09,"square",0.05,0.08); }
+  else if(kind==="fire"){ beep(220,0.5,"sawtooth",0.06); beep(440,0.4,"sawtooth",0.05,0.1); }
+  else if(kind==="kill"){ beep(180,0.5,"sine",0.12); beep(90,0.7,"sine",0.12,0.05); }
+  else if(kind==="miss"){ beep(440,0.25,"sine",0.06); beep(330,0.3,"sine",0.06,0.15); }
+  else if(kind==="arm"){ beep(660,0.08,"square",0.05); }
+}
+function makeTrack(s){
+  const p=polar(s.dist,s.brg), hdg=s.hdg*Math.PI/180;
+  return { hex:s.hex, id:s.id, type:s.type, x:p.x, y:p.y, vx:Math.sin(hdg)*s.spd, vy:-Math.cos(hdg)*s.spd, alt:s.alt, gs:(s.spd*3600)/1.852, heading:s.hdg, range:s.dist, brg:s.brg, closing:0, status:"TRACK", source:"TRAINING", mil:s.mil, snr:16+Math.random()*10, dtC:10+Math.random()*16, trail:[], splashT:0, sq:"—", fx:p.x, fy:p.y, fvx:Math.sin(hdg)*s.spd, fvy:-Math.cos(hdg)*s.spd, fax:0, fay:0, fq:1, fres:0, fInit:true, fLastT:0, firstSeen:0, updates:0, threat:50, quality:1 };
+}
+function seedTraining(){
+  if(sim.liveSeen) return;
+  if(sim.tracks.some(t=>t.source==="TRAINING")) return;
+  SEEDS.forEach(s=>sim.tracks.push(makeTrack(s)));
+  if(!sim.selected){ select("trn0"); sim.message="VOLUME LOADED — TRN-01 CUE — COMPUTING INTERCEPT"; }
+  log("SYS","TRAINING TRACKS INJECTED");
+}
+function select(hex){
+  if(sim.mode==="FIRE" && sim.missiles.some(m=>m.phase!=="IMPACT")){ sim.message="WEAPON IN FLIGHT — HOLD TRACK"; return; }
+  sim.selected=hex; if(sim.mode==="SEARCH"||sim.mode==="TRACK") sim.mode="TRACK";
+  const t=sim.tracks.find(x=>x.hex===hex);
+  sim.message=t?`TRACKING ${t.id} — INTERCEPT SOLUTION LIVE`:"NO TRACK";
+  if(t) log("TRACK",`DESIGNATED ${t.id} ${t.type}`);
+}
+function lock(){
+  if(!sim.selected){ sim.message="SELECT A TRACK BEFORE LOCK"; return false; }
+  const t=sim.tracks.find(x=>x.hex===sim.selected); if(!t||t.status==="SPLASH") return false;
+  if(sim.missiles.some(m=>m.phase!=="IMPACT")){ sim.message="WEAPON IN FLIGHT — HOLD LOCK"; return false; }
+  sim.tracks.forEach(x=>{ if(x.status==="LOCKED") x.status="TRACK"; });
+  t.status="LOCKED"; sim.mode="LOCKED"; sim.scanMode="STT";
+  sim.message=`LOCK — ${t.id} ${t.type} — STT GUIDANCE ACTIVE`;
+  log("LOCK",`STT LOCK ${t.id}  ${t.range.toFixed(0)} km`); sfx("lock"); return true;
+}
+function brk(){
+  // A missile in flight keeps flying on its own guidance when support is
+  // dropped (link LOST, or PITBULL if already terminal); all flying rounds
+  // are affected, not just the first. With nothing flying, break the lock
+  // and clear any resolving/queued rounds.
+  const flying=sim.missiles.filter(m=>m.phase==="BOOST"||m.phase==="MIDCOURSE"||m.phase==="TERMINAL");
+  if(flying.length){
+    flying.forEach(m=>{ if(m.phase==="TERMINAL"){ m.link="PITBULL"; } else { m.link="LOST"; } });
+    sim.message=flying.some(m=>m.phase==="TERMINAL")?"SUPPORT DROP — PITBULL":"DATALINK LOST — INERTIAL HOLD";
+    sim.tracks.forEach(t=>{ if(t.status==="LOCKED") t.status="TRACK"; }); sim.scanMode="TWS"; return;
+  }
+  sim.tracks.forEach(t=>{ if(t.status==="LOCKED"||t.status==="FIRE") t.status="TRACK"; });
+  sim.missiles=[]; sim.missile=null; sim.scanMode="TWS"; sim.mode=sim.selected?"TRACK":"SEARCH";
+  sim.message="LOCK BROKEN — RETURNING TO SEARCH"; log("SYS","LOCK BROKEN");
+}
+// Launch one round at the target. round 1 leaves immediately; a salvo
+// round 2 waits SALVO_DELAY_S at the rail (QUEUED) before boosting. Each
+// round carries its own launch Pk (for the calibration record), its own
+// round number, and its own PDF snapshot.
+function launchRound(t, spec, ic, round, delayS){
+  const dirx=ic?ic.ix:t.x, diry=ic?ic.iy:t.y, d=Math.hypot(dirx,diry)||1, v0=0.38;
+  const oh=sim.own.heading*Math.PI/180;
+  const id=`${spec.prefix}-${Math.floor(Math.random()*900)+100}`;
+  const m={ id, round, weapon:sim.weapon, profile:spec.profile, phase:delayS>0?"QUEUED":"BOOST", t:0, impactT:0, range0:t.range, range:t.range, closing:Math.max(400, ic?ic.closing:500), tgo:t.range/spec.vo, motor:100, batt:100, pk:ic?ic.pk:0.7, pkLaunch:ic?ic.pk:0.7, pitch:spec.loft?18:4, yaw:0, roll:0, loft:spec.loft?8:0, guide:spec.irOnly?"IR SLAVE":"INS + DATALINK", guideSrc:"FILTER", guideMode:"APN", link:"ACTIVE", x:0, y:0, vx:Math.sin(oh)*OWN+(dirx/d)*v0, vy:-Math.cos(oh)*OWN+(diry/d)*v0, nCmd:0, history:[], trail:[], tgtHex:t.hex, lastTx:t.x, lastTy:t.y, lastTvx:t.vx, lastTvy:t.vy, targetLost:false, lostT:0, delayS:delayS||0, apnFbLogged:false, resolved:false, pdfT:t, pdfIc:ic, pdfSent:false };
+  sim.missiles.push(m);
+  sim.loadout[sim.weapon]--;
+  return m;
+}
+function fire(){
+  if(sim.missiles.some(m=>m.phase!=="IMPACT")){ sim.message="WEAPON IN FLIGHT"; return false; }
+  if(!sim.armed){ sim.message="MASTER ARM SAFE — ARM WEAPON"; log("WARN","LAUNCH INHIBIT — SAFE"); return false; }
+  if(sim.mode!=="LOCKED"){ sim.message="LOCK REQUIRED BEFORE WEAPON RELEASE"; return false; }
+  const t=sim.tracks.find(x=>x.hex===sim.selected); if(!t) return false;
+  const spec=WPN[sim.weapon];
+  if(sim.loadout[sim.weapon]<=0){ sim.message=`WINCHESTER — ${spec.name} EMPTY`; return false; }
+  const ic=sim.intercept;
+  const inh=inhibit(ic&&ic.commit, sim.override);
+  if(inh){ sim.message=`INHIBIT — ${inh} — ENABLE OVERRIDE`; return false; }
+  t.status="FIRE"; sim.mode="FIRE"; sim.flash=0.45;
+  // Salvo: a second round when the toggle is on, the shot qualifies
+  // (high threat, or a low-Pk CLEARED/MARGINAL shot), and a second round
+  // is actually carried. Never fires more than the loadout holds.
+  const salvo=sim.salvo && salvoQualifies(t, ic) && sim.loadout[sim.weapon]>=2;
+  const r1=launchRound(t, spec, ic, 1, 0);
+  sim.missile=r1;
+  sim.message=`WEAPON AWAY — ${r1.id} ENGAGING ${t.id}`;
+  log("FIRE",`R1 ${r1.id} → ${t.id}  ${ic?ic.commit:""}`);
+  if(salvo){
+    const r2=launchRound(t, spec, ic, 2, SALVO_DELAY_S);
+    log("FIRE",`R2 ${r2.id} QUEUED — SALVO +${SALVO_DELAY_S}s`);
+    sim.message=`SALVO AWAY — ${r1.id} + ${r2.id} ENGAGING ${t.id}`;
+  }
+  sfx("fire");
+  return true;
+}
+function upsertAdsb(c){
+  const p=polar(c.rangeKm,c.brg), hdg=c.track*Math.PI/180, spd=(c.gs*1.852)/3600;
+  let ex=sim.tracks.find(t=>t.hex===c.hex);
+  if(ex){ ex.tx=p.x; ex.ty=p.y; ex.talt=c.alt; ex.tgs=c.gs; ex.theading=c.track; ex.lastPoll=sim.clock; ex.vx=Math.sin(hdg)*spd; ex.vy=-Math.cos(hdg)*spd; ex.type=c.type; ex.id=c.callsign.slice(0,8); ex.mil=c.mil; ex.sq=c.sq||ex.sq||"—"; ex.closing=closing(ex); ex.mx=p.x; ex.my=p.y; ex.fMeas=true; ex.updates=(ex.updates||0)+1; if(!ex.firstSeen) ex.firstSeen=sim.clock; return ex; }
+  const tr={ hex:c.hex, id:c.callsign.slice(0,8)||c.hex.slice(0,6).toUpperCase(), type:c.type, x:p.x, y:p.y, vx:Math.sin(hdg)*spd, vy:-Math.cos(hdg)*spd, alt:c.alt, gs:c.gs, heading:c.track, range:c.rangeKm, brg:c.brg, closing:0, status:"TRACK", source:"ADSB", mil:c.mil, snr:16+Math.random()*12, dtC:10+Math.random()*18, trail:[], splashT:0, lastPoll:sim.clock, sq:c.sq||"—", fx:p.x, fy:p.y, fvx:Math.sin(hdg)*spd, fvy:-Math.cos(hdg)*spd, fax:0, fay:0, fq:0.6, fres:0, fInit:true, fLastT:sim.clock, mx:p.x, my:p.y, fMeas:false, firstSeen:sim.clock, updates:1, threat:50, quality:0.6 };
+  tr.closing=closing(tr); sim.tracks.push(tr); return tr;
+}
+// ---- Real targeting: alpha-beta-gamma (g-h) state estimation ----
+// Each track carries a FILTERED state (fx,fy,fvx,fvy,fax,fay) estimated from
+// its measurements. Positions are km, velocities km/s, accel km/s². The
+// filter smooths noisy ADS-B polls (10 s apart) and the training sim, so
+// velocity, heading, prediction, threat and the firing solution all run on
+// the estimate — never on a single raw sample. The filter state is valid
+// as of t.fLastT; filterNow dead-reckons it to the current clock.
+function filterInit(t, mx, my){
+  t.fx=mx; t.fy=my; t.fvx=t.vx||0; t.fvy=t.vy||0; t.fax=0; t.fay=0;
+  t.fq=0.6; t.fres=0; t.fInit=true; t.fLastT=sim.clock;
+  t.fGain=0; t.fAccelJump=0; t.fUpdates=0; t.fResets=0;
+}
+function filterUpdate(t, mx, my, dt){
+  // dt is clamped to [0.5, 30] s: the alpha-beta-gamma gains are designed
+  // for a ~1 s sample interval. Called every frame (dt≈0.016) the accel
+  // gain GA/dt² explodes (~234) and a 1 m residual corrupts the velocity
+  // estimate. Callers gate updates to ≤2 Hz; the clamp is the backstop.
+  dt=Math.max(0.5, Math.min(dt, 30));
+  if(!t.fInit){ filterInit(t, mx, my); return; }
+  const px=t.fx+t.fvx*dt+0.5*t.fax*dt*dt, py=t.fy+t.fvy*dt+0.5*t.fay*dt*dt;
+  const pvx=t.fvx+t.fax*dt, pvy=t.fvy+t.fay*dt;
+  const rx=mx-px, ry=my-py, res=Math.hypot(rx,ry); t.fres=res;
+  // Fallback: filter divergence. A multi-km residual (far beyond ADS-B
+  // noise ~0.3 km) means the estimate has diverged from the measurement —
+  // re-acquire from the latest measurement instead of letting a diverged
+  // filter poison guidance. Velocity re-seeds from the raw measurement.
+  if(res>FILTER_RESET_KM && (t.fUpdates||0)>2){
+    filterInit(t, mx, my);
+    t.fResets=(t.fResets||0)+1;
+    log("FILTER", "RESET "+(t.id||t.hex)+" res "+res.toFixed(1)+"km");
+    return;
+  }
+  t.fUpdates=(t.fUpdates||0)+1;
+  // Adaptive gains: the residual tells us whether the target is steady or
+  // maneuvering. Small residuals → tight (steady) gains that smooth noise;
+  // large residuals → hot (maneuver) gains that track the turn. The gain
+  // state moves gradually so gains never chatter update to update.
+  const resN=res/(1.0+0.25*dt); // normalized residual (same scale as quality)
+  const gTarget=resN>0.9?1:resN>0.45?0.6:resN>0.2?0.3:0;
+  const gPrev=t.fGain??0;
+  t.fGain=Math.max(0,Math.min(1,gPrev+Math.max(-0.08,Math.min(0.12,gTarget-gPrev))));
+  const g=t.fGain;
+  const AL=0.45+0.30*g, BE=0.20+0.25*g, GA=0.03+0.09*g;
+  const aPrev=Math.hypot(t.fax,t.fay);
+  t.fx=px+AL*rx; t.fy=py+AL*ry;
+  t.fvx=pvx+(BE*rx)/dt; t.fvy=pvy+(BE*ry)/dt;
+  t.fax+=(GA*rx)/(dt*dt); t.fay+=(GA*ry)/(dt*dt);
+  const am=Math.hypot(t.fax,t.fay), aMax=0.04; // 40 m/s² ≈ 4 g
+  if(am>aMax){ t.fax*=aMax/am; t.fay*=aMax/am; }
+  // Accel-estimate stability: how much the accel estimate jumped this
+  // update (smoothed). A jumping accel estimate is unreliable for APN —
+  // the flyout falls back to plain PN when it exceeds APN_JUMP_MAX.
+  t.fAccelJump=0.7*(t.fAccelJump||0)+0.3*Math.abs(Math.hypot(t.fax,t.fay)-aPrev);
+  // Quality: the residual threshold scales with the prediction interval —
+  // a 0.4 km residual after a 10 s prediction is good tracking (ADS-B
+  // positions carry ~0.3 km noise), not bad. Only multi-km residuals count.
+  const qT=1-Math.min(0.7, res/(1.0+0.25*dt));
+  t.fq=Math.max(0.15, Math.min(1, (t.fq||0.6)*0.7 + qT*0.3));
+  t.fLastT=sim.clock;
+}
+// Current filtered estimate, dead-reckoned from the last update to now.
+function filterNow(t){
+  const dt=Math.max(0, sim.clock-(t.fLastT||sim.clock));
+  const x=(t.fInit?t.fx:t.x), y=(t.fInit?t.fy:t.y);
+  const vx=(t.fInit?t.fvx:t.vx), vy=(t.fInit?t.fvy:t.vy);
+  const ax=(t.fInit?t.fax:0), ay=(t.fInit?t.fay:0);
+  return { x:x+vx*dt+0.5*ax*dt*dt, y:y+vy*dt+0.5*ay*dt*dt, vx:vx+ax*dt, vy:vy+ay*dt, ax, ay };
+}
+// Predicted position s seconds ahead (dead reckoning on the filtered state).
+function filterPredict(t, s){
+  const n=filterNow(t);
+  return { x:n.x+n.vx*s+0.5*n.ax*s*s, y:n.y+n.vy*s+0.5*n.ay*s*s };
+}
+// Threat score 0–100: closing rate, range, speed, aspect (head-on is the
+// worst), military flag — then weighted by TRACK QUALITY (a stale/noisy
+// track is worth less than a solid one) and by TIME-TO-CPA (a threat 30 s
+// out outranks one 3 min out). Used for the track-list sort and the top
+// threat. The breakdown is stored on the track for the CONTACT detail.
+function threatScore(t){
+  const clsN=Math.min(1, Math.max(0,t.closing||0)/500);
+  const rngN=1-Math.min(1,(t.range||0)/250);
+  const spdN=Math.min(1,(t.gs||0)/600);
+  const hdg=Math.atan2(t.vx,-t.vy)*180/Math.PI;
+  const asp=Math.abs(shortest(t.brg, wrap(hdg+180)));
+  const aspN=asp<45?1:asp<100?0.6:0.3;
+  const milF=t.mil?1:0.55;
+  const base=100*(0.42*clsN+0.28*rngN+0.12*spdN+0.18*aspN)*(0.7+0.3*milF);
+  const q=trackQuality(t); // 0.1–1
+  // CPA urgency: only when the closest approach is actually close (RA
+  // range) — a distant CPA is not urgent no matter how soon it is.
+  let cpaF=1, cpa=null;
+  try{ cpa=cpaOwn(t); }catch(_){ cpa=null; }
+  if(cpa && cpa.dCpa<3.7){
+    cpaF=cpa.tCpa<=30?1.25:cpa.tCpa<=60?1.15:cpa.tCpa<=120?1.05:1;
+  }
+  const score=Math.max(0,Math.min(100, base*(0.55+0.45*q)*cpaF));
+  t.threatBase=base; t.threatQ=q; t.threatCpaF=cpaF; t.threatCpa=cpa;
+  return score;
+}
+// Track quality 0–1: filter residual + update age. Stale/noisy tracks are
+// visibly less certain (fainter marker, lower QUALITY in CONTACT).
+function trackQuality(t){
+  if(!t.fInit) return 0.5;
+  const age=sim.clock-(t.lastPoll||sim.clock);
+  const ageP=t.source==="ADSB"?Math.max(0,1-age/60):1;
+  return Math.max(0.1, Math.min(1,(t.fq||0.6)*ageP));
+}
+// Closest point of approach vs own-ship (own-ship is the fixed origin;
+// the aircraft moves with its filtered velocity). Returns {dCpa km, tCpa s}
+// or null when the aircraft is not moving. Real aviation safety math — the
+// same geometry TCAS uses for traffic advisories.
+function cpaOwn(t){
+  const n=filterNow(t);
+  const x=n.x, y=n.y, vx=n.vx, vy=n.vy;
+  const v2=vx*vx+vy*vy; if(v2<1e-9) return null;
+  let tCpa=-(x*vx+y*vy)/v2; if(tCpa<0) tCpa=0;
+  const dx=x+vx*tCpa, dy=y+vy*tCpa;
+  return { dCpa:Math.hypot(dx,dy), tCpa };
+}
+// FIX 6: remove tracks; if the selected/locked track is dropped while ARM is
+// hot, disarm so the console never sits ARMED with no target.
+function pruneTracks(list){
+  if(!list.length) return;
+  const hexes=new Set(list.map(t=>t.hex));
+  const hitSel=list.some(t=>t.hex===sim.selected);
+  sim.tracks=sim.tracks.filter(t=>!hexes.has(t.hex));
+  if(hitSel && sim.armed){
+    sim.armed=false;
+    sim.message="TRACK LOST — MASTER ARM SAFE";
+    log("WARN","TRACK LOST — MASTER ARM SAFE");
+  }
+  if(hitSel && sim.mode!=="FIRE"){
+    sim.selected=null; sim.mode="SEARCH"; sim.scanMode="TWS";
+  }
+}
+// FIX 4: cap the track table at 24 — evict training tracks first, then
+// lowest-threat; never the selected, LOCKED, or in-flight (FIRE) track.
+function evictExcessTracks(){
+  const MAXT=24;
+  if(sim.tracks.length<=MAXT) return;
+  const cands=sim.tracks.filter(t=>t.hex!==sim.selected && t.status!=="LOCKED" && t.status!=="FIRE");
+  cands.sort((a,b)=>{
+    const aTr=a.source==="TRAINING"?0:1, bTr=b.source==="TRAINING"?0:1;
+    if(aTr!==bTr) return aTr-bTr;
+    return threatScore(b)-threatScore(a);
+  });
+  const evict=cands.slice(0, sim.tracks.length-MAXT);
+  if(evict.length) pruneTracks(evict);
+}
+function ingest(contacts, source){
+  sim.adsb=contacts; sim.adsbSource=source;
+  sim.adsbStatus=contacts.length?"LIVE":source==="none"?"DEGRADED":"EMPTY";
+  // FIX 3: the FIRST successful live response ends training for good — even
+  // an empty one. The scope then shows the live state honestly (LIVE · 0).
+  if(!sim.liveSeen){
+    sim.liveSeen=true;
+    if(sim.training){
+      sim.training=false;
+      const selWasTraining=sim.selected && String(sim.selected).startsWith("trn");
+      pruneTracks(sim.tracks.filter(t=>t.source==="TRAINING"&&t.status!=="FIRE"&&t.status!=="LOCKED"));
+      if(selWasTraining && sim.mode!=="FIRE" && !sim.tracks.some(t=>t.hex===sim.selected)){
+        const n=sim.tracks.find(t=>t.source==="ADSB");
+        if(n) select(n.hex);
+      }
+    }
+  }
+  const live=new Set(contacts.map(c=>c.hex));
+  const by=new Map(contacts.map(c=>[c.hex,c]));
+  sim.tracks.forEach(t=>{ if(t.source==="ADSB" && by.get(t.hex)) upsertAdsb(by.get(t.hex)); });
+  if(sim.autoCue) contacts.slice(0,24).forEach(upsertAdsb);
+  // Only prune "gone" tracks when the poll actually returned contacts — an
+  // empty poll is ambiguous (free upstreams flap constantly) and must not
+  // wipe the scope. Stale tracks age out below instead.
+  if(sim.autoCue && contacts.length){
+    const gone=sim.tracks.filter(t=>t.source==="ADSB"&&!live.has(t.hex)&&t.status!=="LOCKED"&&t.status!=="FIRE");
+    if(gone.length) pruneTracks(gone);
+  }
+  // Staleness sweep: ADSB tracks not seen in a poll for 60s age out. This is
+  // what clears a genuinely empty volume; empty polls alone no longer wipe.
+  const stale=sim.tracks.filter(t=>t.source==="ADSB"&&t.status!=="LOCKED"&&t.status!=="FIRE"&&sim.clock-(t.lastPoll||0)>60);
+  if(stale.length) pruneTracks(stale);
+  evictExcessTracks();
+  if(contacts.length) log("ADSB", `${contacts.length} CONTACTS via ${source}`);
+}
+function step(dt){
+  sim.clock+=dt; sim.flash=Math.max(0,sim.flash-dt);
+  const spec=WPN[sim.weapon];
+  if(sim.scanMode==="STT"){ const sel=sim.tracks.find(t=>t.hex===sim.selected); if(sel){ const brg=tBrg(sel)*Math.PI/180-Math.PI/2; sim.scanAngle+=shortest(sim.scanAngle*180/Math.PI, brg*180/Math.PI)*0.08*Math.PI/180; } }
+  else sim.scanAngle+=1.15*dt;
+  if(sim.training && !sim.tracks.some(t=>t.source==="TRAINING"&&t.status!=="SPLASH")) seedTraining();
+  if(!sim.training){
+    const tr=sim.tracks.filter(t=>t.source==="TRAINING"&&t.status!=="FIRE");
+    if(tr.length) pruneTracks(tr);
+  }
+  const mdt=sim.mode==="FIRE"?dt*2.6:dt;
+  for(const t of sim.tracks){
+    if(t.status==="SPLASH"){ t.splashT+=dt; continue; }
+    if(t.source==="ADSB" && t.tx!==undefined){
+      // FIX 1: glide toward the last polled position instead of snapping.
+      const k=1-Math.pow(0.88, dt*60);
+      t.x+=(t.tx-t.x)*k; t.y+=(t.ty-t.y)*k; t.alt+=(t.talt-t.alt)*k; t.gs+=(t.tgs-t.gs)*k;
+      t.heading=wrap(t.heading+shortest(t.heading,t.theading)*k);
+      const hdg2=t.heading*Math.PI/180, spd2=(t.gs*1.852)/3600;
+      t.vx=Math.sin(hdg2)*spd2; t.vy=-Math.cos(hdg2)*spd2;
+      if(sim.clock-(t.lastPoll||0)>30 || (Math.abs(t.tx-t.x)<0.05 && Math.abs(t.ty-t.y)<0.05 && Math.abs(t.talt-t.alt)<50)){
+        t.x=t.tx; t.y=t.ty; t.alt=t.talt; t.gs=t.tgs; t.heading=t.theading; t.tx=undefined;
+      }
+      // State estimation: run the alpha-beta filter on the raw poll
+      // measurement (mx,my) — never on the glide-smoothed display position.
+      if(t.fMeas){ const dtM=Math.max(1, sim.clock-(t.fLastT||sim.clock)); filterUpdate(t, t.mx, t.my, dtM); t.fMeas=false; }
+      t.range=Math.hypot(t.x,t.y); t.brg=tBrg(t); t.closing=closing(t);
+      t.trail.push({x:t.x,y:t.y,t:sim.clock}); if(t.trail.length>48) t.trail.shift();
+      t.snr=Math.max(8,Math.min(28,t.snr+(Math.random()-0.5)*0.4-sim.jam*0.02));
+      continue;
+    }
+    let vx=t.vx, vy=t.vy, spd=Math.hypot(vx,vy)||0.01, hdg=Math.atan2(vx,-vy);
+    if(t.status==="LOCKED"||t.status==="FIRE") hdg+=Math.sin(sim.clock*0.85)*0.42*mdt;
+    // Range-based maneuvering is a TRAINING-track behavior only. It used to
+    // apply to every track in the velocity branch, so a live ADSB aircraft
+    // within 8 km spiralled in a tiny circle (the <8 km turn is a fixed
+    // 0.47 rad/frame, not per-second) instead of flying straight.
+    if(t.source==="TRAINING"){ if(t.range>210) hdg+=0.55*dt; if(t.range<8) hdg+=Math.PI*0.15; }
+    vx=Math.sin(hdg)*spd; vy=-Math.cos(hdg)*spd; t.vx=vx; t.vy=vy; t.x+=vx*mdt; t.y+=vy*mdt;
+    t.range=Math.hypot(t.x,t.y); t.brg=tBrg(t); t.heading=wrap(hdg*180/Math.PI); t.closing=closing(t); t.gs=(spd*3600)/1.852;
+    // State estimation, gated to ≤2 Hz: the alpha-beta-gamma gains are
+    // designed for a ~1 s sample interval, not every frame (see filterUpdate).
+    if(sim.clock-(t.fLastT||0)>=0.5) filterUpdate(t, t.x, t.y, sim.clock-(t.fLastT||sim.clock));
+    t.trail.push({x:t.x,y:t.y,t:sim.clock}); if(t.trail.length>48) t.trail.shift();
+    t.snr=Math.max(8,Math.min(28,t.snr+(Math.random()-0.5)*0.4-sim.jam*0.02));
+  }
+  sim.tracks=sim.tracks.filter(t=>t.status!=="SPLASH"||t.splashT<6);
+  // Fallback: if the live feed is down and the scope is empty, inject
+  // training tracks so the console stays usable (no crash, no blank
+  // scope). When the feed recovers, ingest() prunes them again.
+  if(!sim.tracks.length && !sim.missiles.length && (sim.adsbStatus==="OFFLINE"||sim.adsbStatus==="DEGRADED") && sim.clock-(sim.adsbLastPoll||0)>60){
+    if(!sim.training){ sim.training=true; log("SYS","FEED DOWN — TRAINING FALLBACK"); }
+    SEEDS.forEach(s=>{ if(!sim.tracks.some(x=>x.hex===s.hex)) sim.tracks.push(makeTrack(s)); });
+    if(!sim.selected) select("trn0");
+  }
+  // Per-track derived state: threat score + quality (sort, display, alerts).
+  // A bad track must never take down the frame — keep the last good values.
+  for(const t of sim.tracks){ try{ t.threat=threatScore(t); t.quality=trackQuality(t); }catch(e){ t.threat=t.threat??50; t.quality=t.quality??0.5; } }
+  // CPA vs own-ship for every live aircraft (TCAS-style traffic alert) —
+  // real traffic only; training tracks are sim. RA < 2 nm, TA < 5 nm.
+  sim.cpaAlerts=[];
+  for(const t of sim.tracks){
+    if(t.source!=="ADSB"||t.status==="SPLASH") continue;
+    try{
+      const c=cpaOwn(t);
+      if(c && c.dCpa<9.26 && c.tCpa>=0 && c.tCpa<180) sim.cpaAlerts.push({hex:t.hex,id:t.id,dCpa:c.dCpa,tCpa:c.tCpa,ra:c.dCpa<3.7});
+    }catch(_){ /* keep last good alerts */ }
+  }
+  sim.cpaAlerts.sort((a,b)=>a.tCpa-b.tCpa);
+  const sel=sim.tracks.find(t=>t.hex===sim.selected);
+  // Firing solution: a failed computation keeps the LAST GOOD solution on
+  // screen (never blank the console for one bad frame).
+  if(sel&&sel.status!=="SPLASH"){
+    try{ const ic2=intercept(sel,spec,sim.jam); if(ic2) sim.intercept=ic2; }
+    catch(e){ try{ log("ERR","FSOL "+(e&&e.message||e)); }catch(_){} }
+  } else sim.intercept=null;
+  if(sel && (sim.mode==="LOCKED"||sim.mode==="FIRE")){ const d=shortest(sim.own.heading,sel.brg); const rate=48*dt; sim.own.heading=wrap(sim.own.heading+Math.sign(d)*Math.min(Math.abs(d),rate)); }
+  if(Math.random()<0.05*dt) sim.jam=12+Math.random()*58;
+  if(Math.random()<0.03*dt) sim.chaff=20+Math.random()*55;
+  if(Math.random()<0.03*dt) sim.flares=18+Math.random()*55;
+  sim.jam*=Math.pow(0.22,dt); sim.chaff*=Math.pow(0.18,dt); sim.flares*=Math.pow(0.18,dt);
+  if(sim.mode==="FIRE") sim.energy=Math.max(12,sim.energy-4*dt); else sim.energy=Math.min(98,sim.energy+1.6*dt);
+  if(!sim.missiles.length) return;
+  for(const m of [...sim.missiles]){
+    const wpn=WPN[m.weapon];
+    // Salvo round 2 waits its stagger at the rail (QUEUED) before boosting.
+    if(m.delayS>0){
+      m.delayS-=mdt;
+      if(m.delayS<=0){ m.phase="BOOST"; m.t=0; log("FIRE", `${m.id} R${m.round} AWAY — SALVO`); sfx("fire"); }
+      continue;
+    }
+    const tgt=sim.tracks.find(t=>t.hex===m.tgtHex); m.t+=mdt;
+    // Guidance aimpoint: the best available state estimate.
+    // - TRAINING tracks: the sim knows the exact state every frame, so the
+    //   raw (glide-smoothed) position/velocity is the best estimate. The
+    //   g-h filter (≤2 Hz, 4 g accel cap) cannot keep up with a training
+    //   track's hard weave (up to ~12 g), so steering on the filtered
+    //   state would aim kilometres behind the target.
+    // - ADS-B tracks: measurements are noisy (±0.3 km) and sparse (10 s
+    //   polls), so the dead-reckoned FILTERED state (filterNow) is the
+    //   best estimate — never a single raw sample. Raw is the fallback
+    //   only when the filter never initialized.
+    // A destroyed (SPLASH) target is steered to as a static point; a
+    // vanished target is dead-reckoned with a 30 s cap so the round
+    // always ends instead of chasing a phantom forever.
+    let gx, gy, gvx, gvy, guideSrc="RAW";
+    if(tgt && tgt.status!=="SPLASH"){
+      if(tgt.source==="TRAINING"){
+        gx=tgt.x; gy=tgt.y; gvx=tgt.vx; gvy=tgt.vy; guideSrc="RAW";
+      } else {
+        const fn=filterNow(tgt);
+        gx=fn.x; gy=fn.y; gvx=fn.vx; gvy=fn.vy; guideSrc=tgt.fInit?"FILTER":"RAW";
+      }
+      m.lastTx=gx; m.lastTy=gy; m.lastTvx=gvx; m.lastTvy=gvy;
+      m.lostT=0; m.targetLost=false;
+    } else if(tgt && tgt.status==="SPLASH"){
+      gx=tgt.x; gy=tgt.y; gvx=0; gvy=0; guideSrc="SPLASH";
+      m.lastTx=tgt.x; m.lastTy=tgt.y; m.lastTvx=0; m.lastTvy=0;
+    } else if(m.lastTx!==undefined){
+      if(!m.targetLost){ m.targetLost=true; m.lostT=sim.clock; }
+      m.lastTx+=m.lastTvx*mdt; m.lastTy+=m.lastTvy*mdt;
+      gx=m.lastTx; gy=m.lastTy; gvx=m.lastTvx; gvy=m.lastTvy; guideSrc="DR";
+    }
+    // APN accel: use the filtered accel only when the track is good and the
+    // estimate is stable; otherwise fall back to plain PN (never steer on a
+    // bad accel estimate) and say so in the telemetry. TRAINING tracks
+    // always use plain PN — the filter's 4 g-capped accel cannot track
+    // their hard weave, so the APN term would steer on a wrong accel.
+    let tax=0, tay=0, apnMode="PN";
+    if(tgt && tgt.status!=="SPLASH" && tgt.fInit && tgt.source!=="TRAINING"){
+      const q=tgt.quality??1, jump=tgt.fAccelJump||0;
+      if(q>=0.35 && jump<APN_JUMP_MAX){ tax=tgt.fax; tay=tgt.fay; apnMode="APN"; }
+      else {
+        apnMode=q<0.35?"PN·LOWQ":"PN·UNSTABLE";
+        if(!m.apnFbLogged){ log("GUIDE", `${m.id} APN→PN FALLBACK (${apnMode})`); m.apnFbLogged=true; }
+      }
+    }
+    m.guideSrc=guideSrc; m.guideMode=apnMode;
+    if(gx!==undefined && m.phase!=="IMPACT"){ const p=pn(m.x,m.y,m.vx,m.vy,gx,gy,gvx,gvy,wpn.nPrime,wpn.gMax,tax,tay); m.vx+=p.ax*mdt; m.vy+=p.ay*mdt; m.nCmd=p.nCmd; m.closing=p.vc*1000; m.range=p.r; m.losRate=p.losRate; }
+    // Lost-target cap: 30 s of dead reckoning, then declare MISS cleanly.
+    if(m.targetLost && m.lostT && sim.clock-m.lostT>30 && m.phase!=="IMPACT"){ m.phase="IMPACT"; m.missReason="TARGET LOST"; }
+    // Overshoot / timeout: a round that flew past the target (range growing
+    // well past its closest approach) or has been flying too long can never
+    // hit — declare MISS instead of flying forever.
+    if(m.range!==undefined && m.phase!=="IMPACT"){
+      m.minRange=(m.minRange===undefined)?m.range:Math.min(m.minRange,m.range);
+      if(m.minRange<5 && m.range>m.minRange+2.0){ m.phase="IMPACT"; m.missReason="OVERSHOOT"; }
+      else if(m.t>180){ m.phase="IMPACT"; m.missReason="TIMEOUT"; }
+    }
+    let spd=Math.hypot(m.vx,m.vy)||0.01;
+    if(m.phase==="BOOST"){ m.motor=Math.max(0,100*(1-m.t/wpn.boostS)); spd=Math.min(wpn.voBoost,spd+wpn.accel*mdt); if(m.t>=wpn.boostS){ m.phase="MIDCOURSE"; m.guide=wpn.irOnly?"IR TRACK":"AESA + DATALINK"; sim.message=`${m.id} — MIDCOURSE — LINK ${m.link}`; log("MID",`${m.id} MIDCOURSE`); } if(wpn.loft){ m.loft=Math.min(18,m.loft+6*mdt); m.pitch=12+m.loft; } }
+    else if(m.phase==="MIDCOURSE"){ m.motor=0; spd=Math.max(wpn.vo*0.72,spd*(1-0.012*mdt)); m.loft=Math.max(0,m.loft-3.5*mdt); m.pitch=4+m.loft; if(m.link==="LOST") m.pk=Math.max(0.2,m.pk-0.04*mdt); if(m.range<wpn.termKm){ m.phase="TERMINAL"; m.guide=wpn.irOnly?"IR OGL":"AESA + IR"; if(m.link!=="LOST") m.link="PITBULL"; sim.message=`${m.id} — TERMINAL — PITBULL`; log("TERM",`${m.id} TERMINAL PITBULL`); } }
+    else if(m.phase==="TERMINAL"){ m.guide=wpn.irOnly?"IR OGL":"AESA + IR"; spd=Math.min(wpn.voBoost*0.92,spd+0.04*mdt); m.pitch=8; if(sim.flares>40 && Math.random()<0.15*mdt) m.pk=Math.max(0.22,m.pk-0.08); if(m.range<0.38) m.phase="IMPACT"; }
+    const ux=m.vx/spd, uy=m.vy/spd; m.vx=ux*spd; m.vy=uy*spd; m.x+=m.vx*mdt; m.y+=m.vy*mdt;
+    if(m.phase!=="IMPACT"){ if(gx!==undefined) m.range=Math.hypot(gx-m.x,gy-m.y); else if(tgt) m.range=Math.hypot(tgt.x-m.x,tgt.y-m.y); }
+    m.tgo=m.range/Math.max(m.closing/1000,0.05); m.batt=Math.max(4,100-m.t*1.1); // tgo from PN closing rate, not missile speed
+    if(m.phase!=="IMPACT"){ const geom=tgt?0.5+(1-m.range/Math.max(m.range0,1))*0.42:m.pk; m.pk=Math.min(0.97,Math.max(0.18,geom-sim.jam/400)); }
+    m.history.push({t:m.t,r:m.range,phase:m.phase}); if(m.history.length>180) m.history.shift();
+    m.trail.push({x:m.x,y:m.y}); if(m.trail.length>80) m.trail.shift();
+    if(m.phase==="IMPACT"){
+      if(m.impactT===0){
+        m.impactT=m.t;
+        if(m.targetLost){
+          sim.flash=0.3; sim.message=`MISS — ${m.id} — TARGET LOST`;
+          log("MISS", `${m.id} TARGET LOST`);
+        }
+      }
+      // One outcome per round: kill/miss decided once (m.resolved), from
+      // the missile's own state — not the shared target status, so a salvo
+      // round 2 still gets its own decision after round 1 missed.
+      if(tgt && tgt.status!=="SPLASH" && !m.targetLost && !m.resolved){
+        m.resolved=true;
+        // A forced miss (overshoot / timeout) is never a kill, whatever the
+        // Pk model said — the round flew past the target.
+        const kill=!m.missReason && m.pk>0.55;
+        if(kill){ tgt.status="SPLASH"; tgt.splashT=0; sim.flash=0.55; sim.message=`SPLASH — ${m.id} — Pk ${(m.pk*100).toFixed(0)}%`; sfx("kill"); }
+        else { tgt.status="TRACK"; sim.flash=0.3; sim.message=`MISS — ${m.id} — ${m.missReason||("Pk "+(m.pk*100).toFixed(0)+"%")}`; sfx("miss"); }
+        log("SPLASH", `${kill?"KILL":"MISS"} ${tgt.id}${m.missReason?(" ("+m.missReason+")"):""}`);
+        // Only genuine trials calibrate Pk: a forced miss (overshoot /
+        // timeout) is a guidance failure, not a Pk-model failure.
+        if(!m.missReason) pkCal.record(m.pkLaunch, kill?1:0);
+      } else if(tgt && tgt.status==="SPLASH" && !m.targetLost && !m.resolved){
+        // Arrived after the other round already killed the target — not an
+        // independent Pk trial, so no calibration record.
+        m.resolved=true;
+        log("SPLASH", `${m.id} R${m.round} ARRIVED — TARGET ALREADY DOWN`);
+      }
+      if(m.t>m.impactT+2.1){
+        // Engagement resolved — export the after-action report NOW, after the
+        // user has watched the full flyout + detonation. NOT on FIRE press:
+        // the PDF viewer would pull the user out of the scope mid-flight.
+        let pdfName=null;
+        if(!m.pdfSent){ m.pdfSent=true; try{ pdfName=pdf({t:m.pdfT, ic:m.pdfIc, m}); }catch(e){ try{ log("ERR","PDF "+(e&&e.message||e)); }catch(_){} } }
+        sim.missiles=sim.missiles.filter(x=>x!==m);
+        sim.missile=sim.missiles[0]||null;
+        // Only reset the console when the LAST round has resolved — a salvo
+        // round still flying keeps mode FIRE and the current designation.
+        if(!sim.missiles.length){
+          sim.scanMode="TWS";
+          const live=sim.tracks.filter(x=>x.status!=="SPLASH");
+          if(tgt && tgt.status!=="SPLASH"){ sim.selected=tgt.hex; sim.mode="TRACK"; }
+          else if(live[0]){ sim.selected=live[0].hex; sim.mode="TRACK"; if(tgt && tgt.status==="SPLASH") sim.message=`VOLUME CLEAR — NEXT ${live[0].id}`; /* target lost: keep "MISS — TARGET LOST" */ }
+          else { sim.selected=null; sim.mode="SEARCH"; sim.message="WEAPON COMPLETE — VOLUME CLEAR"; }
+          if(pdfName) sim.message+=" — FSOL PDF EXPORTED";
+        }
+      }
+    }
+  }
+}
+
+function sizeCanvas(c, cssW, cssH){
+  const dpr=Math.min(2, window.devicePixelRatio||1);
+  const w=Math.max(80,Math.floor(Math.max(cssW,1)*dpr)), h=Math.max(80,Math.floor(Math.max(cssH,1)*dpr));
+  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
+  const sw=Math.max(cssW,1)+"px", sh=Math.max(cssH,1)+"px";
+  if(c.style.width!==sw) c.style.width=sw;
+  if(c.style.height!==sh) c.style.height=sh;
+  const ctx=c.getContext("2d"); if(ctx) ctx.setTransform(dpr,0,0,dpr,0,0);
+  return { ctx, w:Math.max(cssW,1), h:Math.max(cssH,1) };
+}
+function drawRadar(ctx,w,h){
+  ctx.fillStyle="#05080c"; ctx.fillRect(0,0,w,h);
+  const cx=w/2, cy=h/2, maxR=Math.min(cx,cy)-18; if(maxR<20) return;
+  const scale=maxR/sim.radarRange, rot=sim.headingUp?(-sim.own.heading*Math.PI/180):0;
+  const spec=WPN[sim.weapon], sel=sim.tracks.find(t=>t.hex===sim.selected), ic=sim.intercept;
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(rot);
+  ctx.strokeStyle="rgba(110,200,212,0.18)"; ctx.lineWidth=1;
+  for(let a=0;a<360;a+=30){ const rad=a*Math.PI/180; ctx.beginPath(); ctx.moveTo(Math.sin(rad)*8,-Math.cos(rad)*8); ctx.lineTo(Math.sin(rad)*maxR,-Math.cos(rad)*maxR); ctx.stroke(); }
+  const step=sim.radarRange<=80?20:sim.radarRange<=200?50:100;
+  ctx.font="10px 'IBM Plex Mono',monospace";
+  for(let r=step;r<=sim.radarRange;r+=step){ ctx.strokeStyle="rgba(110,200,212,0.28)"; ctx.beginPath(); ctx.arc(0,0,r*scale,0,Math.PI*2); ctx.stroke(); ctx.fillStyle="rgba(110,200,212,0.7)"; ctx.fillText(r+"",4,-r*scale+11); }
+  if(sel&&ic){ [[spec.rMin,"rgba(212,101,106,0.55)",[3,3]],[spec.rNez,"rgba(93,202,160,0.55)",[]],[spec.rMax,"rgba(212,168,90,0.4)",[5,4]]].forEach(([rk,col,dash])=>{ if(rk*scale>maxR) return; ctx.strokeStyle=col; ctx.setLineDash(dash); ctx.beginPath(); ctx.arc(0,0,rk*scale,0,Math.PI*2); ctx.stroke(); }); ctx.setLineDash([]); }
+  const sweep=sim.scanAngle, sw=sim.scanMode==="STT"?0.18:0.42;
+  const g=ctx.createRadialGradient(0,0,0,0,0,maxR); g.addColorStop(0,"rgba(110,200,212,0.32)"); g.addColorStop(1,"rgba(110,200,212,0)");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,maxR,sweep-sw,sweep); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="rgba(110,200,212,0.95)"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(sweep)*maxR, Math.sin(sweep)*maxR); ctx.stroke();
+  for(const t of sim.tracks){
+    const px=t.x*scale, py=t.y*scale, locked=t.status==="LOCKED"||t.status==="FIRE";
+    if(t.trail.length>1){ ctx.strokeStyle=locked?"rgba(93,202,160,0.4)":"rgba(110,200,212,0.18)"; ctx.lineWidth=1; ctx.beginPath(); t.trail.forEach((p,i)=> i?ctx.lineTo(p.x*scale,p.y*scale):ctx.moveTo(p.x*scale,p.y*scale)); ctx.stroke(); }
+    if(t.status==="SPLASH"){ ctx.strokeStyle=DANGER; ctx.beginPath(); ctx.arc(px,py,10+(t.splashT*8)%14,0,Math.PI*2); ctx.stroke(); ctx.fillStyle=DANGER; ctx.fillText("SPLASH",px+10,py-4); continue; }
+    // Track quality: stale/noisy tracks render fainter (honest uncertainty).
+    ctx.globalAlpha=t.source==="ADSB"?(0.45+0.55*(t.quality??1)):1;
+    ctx.fillStyle=locked?OK:sim.selected===t.hex?CYAN:t.source==="ADSB"?FG:MUTED;
+    ctx.beginPath(); ctx.moveTo(px,py-6); ctx.lineTo(px+5,py+5); ctx.lineTo(px-5,py+5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=locked?OK:FG; ctx.font="10px 'IBM Plex Mono',monospace"; ctx.fillText(t.id,px+8,py-2);
+    ctx.fillStyle=MUTED; ctx.font="9px 'IBM Plex Mono',monospace"; ctx.fillText(t.range.toFixed(0)+"km",px+8,py+9);
+    if(locked){ ctx.strokeStyle=t.status==="FIRE"?DANGER:OK; ctx.strokeRect(px-11,py-11,22,22); }
+    else if(sim.selected===t.hex){ ctx.strokeStyle=CYAN; ctx.strokeRect(px-10,py-10,20,20); }
+    if(sim.nearestHex===t.hex){
+      const pr=13+3*Math.sin(sim.clock*4);
+      ctx.strokeStyle=`rgba(212,168,90,${(0.55+0.35*Math.sin(sim.clock*4)).toFixed(2)})`;
+      ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(px,py,pr,0,Math.PI*2); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+  // Watch volume ring (airspace watch): dashed amber circle at watchKm.
+  if(sim.watchKm<sim.radarRange){ ctx.strokeStyle="rgba(212,168,90,0.4)"; ctx.setLineDash([8,6]); ctx.beginPath(); ctx.arc(0,0,sim.watchKm*scale,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle="rgba(212,168,90,0.7)"; ctx.font="9px 'IBM Plex Mono',monospace"; ctx.fillText("WATCH "+sim.watchKm+" KM", 6, -sim.watchKm*scale+11); }
+  // Selected track: predicted path (filtered state, 10/20/30 s) + velocity vector.
+  if(sel&&sel.status!=="SPLASH"){
+    ctx.strokeStyle="rgba(110,200,212,0.55)"; ctx.setLineDash([3,4]); ctx.beginPath();
+    ctx.moveTo(sel.x*scale,sel.y*scale);
+    for(const s of [10,20,30]){ const pp=filterPredict(sel,s); ctx.lineTo(pp.x*scale,pp.y*scale); }
+    ctx.stroke(); ctx.setLineDash([]);
+    const p30=filterPredict(sel,30);
+    ctx.strokeStyle=CYAN; ctx.beginPath(); ctx.moveTo(p30.x*scale,p30.y*scale-5); ctx.lineTo(p30.x*scale+5,p30.y*scale+5); ctx.lineTo(p30.x*scale-5,p30.y*scale+5); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle=CYAN; ctx.font="9px 'IBM Plex Mono',monospace"; ctx.fillText("+30s",p30.x*scale+8,p30.y*scale-2);
+    const nv=filterNow(sel);
+    ctx.strokeStyle="rgba(110,200,212,0.8)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(sel.x*scale,sel.y*scale); ctx.lineTo((sel.x+nv.vx*10)*scale,(sel.y+nv.vy*10)*scale); ctx.stroke(); ctx.lineWidth=1;
+  }
+  // CPA traffic alerts: ring + label on the flagged aircraft.
+  for(const a of sim.cpaAlerts){
+    const ct=sim.tracks.find(t=>t.hex===a.hex); if(!ct) continue;
+    const cpx=ct.x*scale, cpy=ct.y*scale;
+    ctx.strokeStyle=a.ra?DANGER:WARN; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(cpx,cpy,(a.ra?15:12)+2*Math.sin(sim.clock*4),0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle=a.ra?DANGER:WARN; ctx.font="9px 'IBM Plex Mono',monospace";
+    ctx.fillText(`CPA ${(a.dCpa/1.852).toFixed(1)}nm ${Math.round(a.tCpa)}s`,cpx+12,cpy-12);
+  }
+  if(ic&&sel&&sel.status!=="SPLASH"){
+    const ipx=ic.ix*scale, ipy=ic.iy*scale, locked=sim.mode==="LOCKED"||sim.mode==="FIRE";
+    ctx.strokeStyle=locked?"rgba(212,168,90,0.9)":"rgba(212,168,90,0.4)"; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(sel.x*scale,sel.y*scale); ctx.lineTo(ipx,ipy); ctx.stroke();
+    ctx.strokeStyle="rgba(110,200,212,0.4)"; ctx.setLineDash([3,5]); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(ipx,ipy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle=WARN; ctx.beginPath(); ctx.arc(ipx,ipy,7,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ipx-10,ipy); ctx.lineTo(ipx+10,ipy); ctx.moveTo(ipx,ipy-10); ctx.lineTo(ipx,ipy+10); ctx.stroke();
+    ctx.fillStyle=WARN; ctx.font="9px 'IBM Plex Mono',monospace"; ctx.fillText("IP",ipx+10,ipy-3); ctx.fillText(ic.tti.toFixed(0)+"s",ipx+10,ipy+8);
+  }
+  ctx.fillStyle=CYAN; ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(6,6); ctx.lineTo(-6,6); ctx.closePath(); ctx.fill();
+  // Missiles, drawn LAST so they are never hidden under the own-ship symbol
+  // at launch: diamond + chevron, fading trail, dashed line to the live
+  // target (amber to the last-known point if the target was lost). Every
+  // round in a salvo is drawn — the second round has its own marker.
+  for(const mis of sim.missiles){
+    const mx=mis.x*scale, my=mis.y*scale;
+    const tgt=sim.tracks.find(t=>t.hex===mis.tgtHex);
+    const tLive=tgt&&tgt.status!=="SPLASH";
+    const tx=tLive?tgt.x:mis.lastTx, ty=tLive?tgt.y:mis.lastTy;
+    if(tx!==undefined){
+      ctx.strokeStyle=tLive?"rgba(212,101,106,0.85)":"rgba(212,168,90,0.85)";
+      ctx.setLineDash([6,4]); ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(tx*scale,ty*scale); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if(mis.trail.length>1){
+      ctx.lineWidth=1.6;
+      for(let i=1;i<mis.trail.length;i++){
+        const a=0.08+0.67*(i/mis.trail.length);
+        ctx.strokeStyle=`rgba(212,101,106,${a.toFixed(2)})`;
+        ctx.beginPath(); ctx.moveTo(mis.trail[i-1].x*scale,mis.trail[i-1].y*scale); ctx.lineTo(mis.trail[i].x*scale,mis.trail[i].y*scale); ctx.stroke();
+      }
+    }
+    const hdg=Math.atan2(mis.vx,-mis.vy);
+    ctx.save(); ctx.translate(mx,my); ctx.rotate(hdg);
+    ctx.strokeStyle=DANGER; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(0,-11); ctx.lineTo(8,0); ctx.lineTo(0,11); ctx.lineTo(-8,0); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle=DANGER; ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(5,6); ctx.lineTo(-5,6); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.fillStyle=DANGER; ctx.font="bold 10px 'IBM Plex Mono',monospace";
+    ctx.fillText(`MSL ${mis.id} ${mis.phase}`,mx+12,my-4);
+    ctx.fillStyle="rgba(212,101,106,0.85)"; ctx.font="9px 'IBM Plex Mono',monospace";
+    ctx.fillText(`${mis.range.toFixed(1)}km TGO ${mis.tgo.toFixed(0)}s`,mx+12,my+8);
+  }
+  ctx.restore();
+  ctx.fillStyle="rgba(110,200,212,0.6)"; ctx.font="10px 'IBM Plex Mono',monospace";
+  ctx.fillText(`${sim.radarRange} km  ${sim.headingUp?"HDG-UP":"N-UP"}  ${sim.scanMode}  HDG ${String(sim.own.heading.toFixed(0)).padStart(3,"0")}`,8,h-10);
+  if(sel&&ic&&overlayOn){
+    ctx.fillStyle="rgba(7,9,12,0.72)"; ctx.fillRect(8,8,176,44); ctx.strokeStyle=sel.range<=spec.rNez?OK:sel.range<=spec.rMax?WARN:DANGER; ctx.strokeRect(8,8,176,44);
+    ctx.font="10px 'IBM Plex Mono',monospace";
+    ctx.fillStyle=CYAN; ctx.fillText(`${sel.id}  ${sel.type}`,14,20);
+    const braaS=`${String(sel.brg.toFixed(0)).padStart(3,"0")}/${sel.range.toFixed(0)} FL${String(Math.round(sel.alt/100)).padStart(3,"0")}`;
+    ctx.fillStyle=FG; ctx.fillText(braaS,14,36);
+    ctx.fillStyle=ic.commit==="CLEARED"?OK:(ic.commit==="NO SHOOT"||ic.commit==="TOO CLOSE"?DANGER:WARN);
+    ctx.fillText(`${ic.commit} ${(ic.pk*100).toFixed(0)}%`,14+ctx.measureText(braaS).width+6,36);
+  }
+  if(sim.flash>0){ ctx.fillStyle=`rgba(212,101,106,${Math.min(0.28,sim.flash)})`; ctx.fillRect(0,0,w,h); }
+}
+
+/* ================= 3D AIR PICTURE (own projection, no deps) ================= */
+const REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+const VEX = 4; // vertical exaggeration so flight-level separation stays readable
+const view3d = { on:false, az:0, el:0.62, zoom:1, autoRot:false, dragT:0, taz:0, tel:0.62, tzoom:1, lastAct:0 };
+let deto = { active:false, t:0, dur:1.5, x:0, y:0, alt:0, kill:true };
+// detonation debris: 14 preallocated particles on a fixed golden-angle
+// spiral (no per-frame allocation); positions derive from deto.t.
+const DETO_N=14, detoParts=[];
+for(let i=0;i<DETO_N;i++){ const a=i*2.39996, e=((i*0.37)%1-0.5)*1.1, sp=5+((i*7)%9); detoParts.push({a,e,sp}); }
+let detoMissileId = null;
+const _p3 = { sx:0, sy:0, cz:0 };
+const _cam = { ex:0, ey:0, ez:0, fx:0, fy:0, fz:0, rx:0, ry:0, rz:0, ux:0, uy:0, uz:0, focal:0, cx:0, cy:0 };
+const sortBuf = [];
+const MTR_MAX = 80;
+const mTrail3d = [];
+for(let i=0;i<MTR_MAX;i++) mTrail3d.push({x:0,y:0,z:0});
+let mTrailN = 0, mTrailHead = 0;
+function pushMTrail(x,y,z){
+  const s=mTrail3d[mTrailHead]; s.x=x; s.y=y; s.z=z;
+  mTrailHead=(mTrailHead+1)%MTR_MAX; if(mTrailN<MTR_MAX) mTrailN++;
+}
+function resetMTrail(){ mTrailN=0; mTrailHead=0; }
+function trackMissile3d(){
+  const m=sim.missiles[0]; // smoke trail follows the primary round only
+  if(!m){ resetMTrail(); return; }
+  pushMTrail(m.x, m.y, (missileAlt3d(m)/3280.84)*VEX);
+}
+function setupCam3d(w,h){
+  // World frame: X east, Y north, Z up (km). Camera sits south of origin at az=0.
+  const R = sim.radarRange*1.9*view3d.zoom;
+  const el=view3d.el, az=view3d.az, ce=Math.cos(el), se=Math.sin(el);
+  _cam.ex=-Math.sin(az)*R*ce; _cam.ey=-Math.cos(az)*R*ce; _cam.ez=R*se+6;
+  let fx=-_cam.ex, fy=-_cam.ey, fz=4-_cam.ez;
+  const fl=Math.hypot(fx,fy,fz)||1; fx/=fl; fy/=fl; fz/=fl;
+  _cam.fx=fx; _cam.fy=fy; _cam.fz=fz;
+  let rx=fy, ry=-fx; const rl=Math.hypot(rx,ry)||1; rx/=rl; ry/=rl;
+  _cam.rx=rx; _cam.ry=ry; _cam.rz=0;
+  _cam.ux=ry*fz; _cam.uy=-rx*fz; _cam.uz=rx*fy-ry*fx;
+  _cam.focal=h*0.95; _cam.cx=w/2; _cam.cy=h*0.56;
+}
+function project3d(wx,wy,wz){
+  const dx=wx-_cam.ex, dy=wy-_cam.ey, dz=wz-_cam.ez;
+  const cz=dx*_cam.fx+dy*_cam.fy+dz*_cam.fz;
+  if(cz<0.5) return null;
+  const cxs=dx*_cam.rx+dy*_cam.ry+dz*_cam.rz;
+  const cys=dx*_cam.ux+dy*_cam.uy+dz*_cam.uz;
+  const s=_cam.focal/cz;
+  _p3.sx=_cam.cx+cxs*s; _p3.sy=_cam.cy-cys*s; _p3.cz=cz;
+  return _p3;
+}
+function circleOnPlane(ctx, rKm, zKm, color, lw, dash){
+  ctx.strokeStyle=color; ctx.lineWidth=lw||1;
+  ctx.setLineDash(dash||[]);
+  ctx.beginPath();
+  let started=false;
+  for(let i=0;i<=64;i++){
+    const a=(i/64)*Math.PI*2;
+    const pr=project3d(Math.cos(a)*rKm, Math.sin(a)*rKm, zKm);
+    if(!pr){ started=false; continue; }
+    if(!started){ ctx.moveTo(pr.sx,pr.sy); started=true; } else ctx.lineTo(pr.sx,pr.sy);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function line3d(ctx, x1,y1,z1, x2,y2,z2, color, lw, dash){
+  // project3d returns a SHARED _p3 object — copy the first point's screen
+  // coords before projecting the second, or both endpoints alias and the
+  // line collapses to zero length (spokes/drop lines were invisible).
+  const a=project3d(x1,y1,z1); if(!a) return;
+  const ax=a.sx, ay=a.sy;
+  const b=project3d(x2,y2,z2); if(!b) return;
+  ctx.strokeStyle=color; ctx.lineWidth=lw||1; ctx.setLineDash(dash||[]);
+  ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(b.sx,b.sy); ctx.stroke(); ctx.setLineDash([]);
+}
+function missileAlt3d(m){
+  // 3D-only altitude, derived from the 2D sim state (never written back).
+  // Lofted weapons climb above the target mid-flight, then dive in TERMINAL.
+  const spec=WPN[m.weapon];
+  const tgt=sim.tracks.find(t=>t.hex===sim.selected);
+  const tgtAlt=tgt?tgt.alt:30000;
+  const prog=Math.max(0,Math.min(1,1-m.range/Math.max(m.range0,1)));
+  if(m.phase==="TERMINAL"||m.phase==="IMPACT") return tgtAlt*(0.92+0.08*prog);
+  const bump=spec.loft?0.45:0.12;
+  return Math.max(0, tgtAlt*(prog + bump*Math.sin(prog*Math.PI)));
+}
+function updateDeto(dt){
+  const m=sim.missiles.find(x=>x.phase==="IMPACT"&&x.impactT>0)||sim.missiles[0];
+  if(!m) detoMissileId=null;
+  else if(m.phase==="IMPACT" && m.impactT>0 && detoMissileId!==m.id){
+    detoMissileId=m.id;
+    const tgt=sim.tracks.find(t=>t.hex===sim.selected);
+    const kill=!!(tgt && tgt.status==="SPLASH");
+    deto={ active:true, t:0, dur:1.5, x:m.x, y:m.y, alt:tgt?tgt.alt:30000, kill };
+  }
+  if(deto.active){ deto.t+=dt; if(deto.t>=deto.dur) deto.active=false; }
+}
+function drawDeto2d(ctx,w,h){
+  // Detonation overlay for the 2D scope, drawn AFTER drawRadar() (drawRadar untouched).
+  if(!deto.active) return;
+  const cx=w/2, cy=h/2, maxR=Math.min(cx,cy)-18; if(maxR<20) return;
+  const scale=maxR/sim.radarRange, rot=sim.headingUp?(-sim.own.heading*Math.PI/180):0;
+  const c=Math.cos(rot), s=Math.sin(rot);
+  const px=deto.x*scale, py=deto.y*scale;
+  const sx=cx+px*c-py*s, sy=cy+px*s+py*c;
+  const p=deto.t/deto.dur, a=1-p;
+  const col=deto.kill?"212,101,106":"225,225,225";
+  const g=ctx.createRadialGradient(sx,sy,0,sx,sy,14+p*30);
+  g.addColorStop(0,`rgba(255,240,200,${a})`);
+  g.addColorStop(0.4,`rgba(${col},${a*0.8})`);
+  g.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,14+p*30,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=`rgba(${col},${a})`; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.arc(sx,sy,6+p*46,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle=`rgba(${col},${a*0.5})`; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(sx,sy,6+p*28,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle=`rgba(255,255,255,${a})`; ctx.font="bold 11px 'IBM Plex Mono',monospace";
+  ctx.fillText(deto.kill?"SPLASH":"MISS", sx+14, sy-12);
+}
+let skyGrad=null, skyGlow=null, skyKey="";
+function skyBackground(ctx,w,h){
+  // Sky gradient + horizon glow, cached per canvas size (no per-frame alloc).
+  const key=w+"x"+h;
+  if(!skyGrad||skyKey!==key){
+    skyKey=key;
+    const g=ctx.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,"#0a1420"); g.addColorStop(0.52,"#0b1826");
+    g.addColorStop(0.62,"#0e1e2c"); g.addColorStop(1,"#05080c");
+    skyGrad=g;
+    const hg=ctx.createRadialGradient(w/2,h*0.55,0,w/2,h*0.55,Math.max(w,h)*0.55);
+    hg.addColorStop(0,"rgba(110,200,212,0.07)"); hg.addColorStop(1,"rgba(110,200,212,0)");
+    skyGlow=hg;
+  }
+  ctx.fillStyle=skyGrad; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=skyGlow; ctx.fillRect(0,0,w,h);
+}
+// stars (fixed pseudo-random, screen space) + drifting clouds
+// (fake terrain hills removed — the ground plane now uses real satellite imagery)
+const STARS=[];
+{ let s=1234567; const rnd=()=>{ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }; for(let i=0;i<90;i++) STARS.push({x:rnd(), y:rnd()*0.5, r:0.5+rnd()*1.1, a:0.25+rnd()*0.55}); }
+const CLOUDS=[{x:-60,y:40,r:38,sp:0.35},{x:50,y:-70,r:52,sp:0.22},{x:90,y:90,r:30,sp:0.45}];
+// 3D track trail: fading polyline through the track's history at its altitude.
+// project3d returns a shared object — copy each point's screen coords
+// before projecting the next (same aliasing trap as line3d).
+function drawTrail3d(ctx, t, rgba){
+  const z=(t.alt/3280.84)*VEX;
+  const pts=t.trail;
+  if(pts.length<2) return;
+  const stepN = t.hex===sim.selected ? 2 : 4;
+  for(let i=stepN;i<pts.length;i+=stepN){
+    const a=pts[i-stepN], b=pts[i];
+    const pa=project3d(a.x,-a.y,z); if(!pa) continue;
+    const pax=pa.sx, pay=pa.sy;
+    const pb=project3d(b.x,-b.y,z); if(!pb) continue;
+    const f=i/pts.length;
+    ctx.strokeStyle=rgba(f);
+    ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(pax,pay); ctx.lineTo(pb.sx,pb.sy); ctx.stroke();
+  }
+}
+/* ================= SATELLITE BASEMAP (NASA GIBS BlueMarble, 3D only) ================= */
+// Real Earth imagery as the ground-plane texture in 3D mode. Visual basemap
+// ONLY — it does not make any targeting/fire-control data real; every
+// simulation disclaimer still applies. Free, keyless NASA GIBS WMS
+// (BlueMarble_NextGeneration, ~500 m/px, CORS-enabled). The imagery box is
+// computed from the CURRENT ownship position (geolocation may move ownship
+// from the NYC default to the real location after boot), and the image is
+// re-fetched if ownship moves far from the fetched box. If the tiles fail
+// to load, 3D falls back to the plain background — never blank.
+const SAT_HALF_KM = 520; // half-width of the imagery box; covers max range 500 km + margin
+const SAT_W = 2048, SAT_H = 2048;
+const SAT_KM_DEG_LAT = 111.32;
+let SAT_LAT0 = 0, SAT_LON0 = 0, SAT_KM_DEG_LON = 0;
+let SAT_LAT_MIN = 0, SAT_LAT_MAX = 0, SAT_LON_MIN = 0, SAT_LON_MAX = 0;
+const sat = { state: "idle", img: null, lat0: 0, lon0: 0 }; // idle | loading | ready | failed
+const _satUV = { u: 0, v: 0 };
+function satComputeBox(){
+  SAT_LAT0 = sim.own.lat; SAT_LON0 = sim.own.lon;
+  SAT_KM_DEG_LON = SAT_KM_DEG_LAT * Math.cos(SAT_LAT0 * Math.PI / 180);
+  SAT_LAT_MIN = SAT_LAT0 - SAT_HALF_KM / SAT_KM_DEG_LAT;
+  SAT_LAT_MAX = SAT_LAT0 + SAT_HALF_KM / SAT_KM_DEG_LAT;
+  SAT_LON_MIN = SAT_LON0 - SAT_HALF_KM / SAT_KM_DEG_LON;
+  SAT_LON_MAX = SAT_LON0 + SAT_HALF_KM / SAT_KM_DEG_LON;
+  // Record the box on `sat` so tests (and the ownship-move check) can read it.
+  sat.latMin = SAT_LAT_MIN; sat.latMax = SAT_LAT_MAX;
+  sat.lonMin = SAT_LON_MIN; sat.lonMax = SAT_LON_MAX;
+  sat.kmDegLon = SAT_KM_DEG_LON;
+}
+function satURL(){
+  return "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi"
+    + "?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=BlueMarble_NextGeneration"
+    + "&SRS=EPSG:4326&BBOX=" + SAT_LON_MIN.toFixed(4) + "," + SAT_LAT_MIN.toFixed(4)
+    + "," + SAT_LON_MAX.toFixed(4) + "," + SAT_LAT_MAX.toFixed(4)
+    + "&WIDTH=" + SAT_W + "&HEIGHT=" + SAT_H + "&FORMAT=image/jpeg";
+}
+function satUV(wx, wy){
+  // world km (east, north) -> image pixel (u right, v down)
+  const lat = SAT_LAT0 + wy / SAT_KM_DEG_LAT;
+  const lon = SAT_LON0 + wx / SAT_KM_DEG_LON;
+  _satUV.u = (lon - SAT_LON_MIN) / (SAT_LON_MAX - SAT_LON_MIN) * SAT_W;
+  _satUV.v = (SAT_LAT_MAX - lat) / (SAT_LAT_MAX - SAT_LAT_MIN) * SAT_H;
+  return _satUV;
+}
+function updateSatAttr(){
+  const el = $("sat-attr"); if(!el) return;
+  if(!view3d.on){ el.classList.add("hidden"); return; }
+  el.classList.remove("hidden");
+  el.textContent = sat.state === "ready" ? "SAT IMAGERY © NASA BLUE MARBLE"
+    : sat.state === "failed" ? "SAT IMAGERY OFFLINE — FALLBACK BACKGROUND"
+    : "SAT IMAGERY LOADING…";
+}
+function loadSatImagery(){
+  if(sat.state !== "idle") return;
+  if(typeof document === "undefined" || !document.createElement) return;
+  satComputeBox();
+  sat.lat0 = SAT_LAT0; sat.lon0 = SAT_LON0;
+  sat.state = "loading";
+  let img;
+  try { img = document.createElement("img"); } catch(e){ sat.state = "failed"; updateSatAttr(); return; }
+  try { img.crossOrigin = "anonymous"; } catch(e){}
+  img.onload = function(){
+    // ownship may have moved (geolocation) while the image was in flight;
+    // discard a stale box and re-fetch for the new position.
+    if(Math.abs(sim.own.lat - sat.lat0) > 0.5 || Math.abs(sim.own.lon - sat.lon0) > 0.5){
+      sat.state = "idle"; sat.img = null; loadSatImagery(); return;
+    }
+    sat.state = "ready"; sat.img = img; updateSatAttr();
+  };
+  img.onerror = function(){ sat.state = "failed"; sat.img = null; updateSatAttr(); };
+  try { img.src = satURL(); } catch(e){ sat.state = "failed"; updateSatAttr(); return; }
+  if(typeof setTimeout === "function"){
+    setTimeout(function(){ if(sat.state === "loading"){ sat.state = "failed"; sat.img = null; updateSatAttr(); } }, 25000);
+  }
+  updateSatAttr();
+}
+function drawSatGround(ctx){
+  if(sat.state !== "ready" || !sat.img) return;
+  // ownship moved far from the fetched box (late geolocation) — refetch.
+  if(Math.abs(sim.own.lat - sat.lat0) > 0.5 || Math.abs(sim.own.lon - sat.lon0) > 0.5){
+    sat.state = "idle"; sat.img = null; loadSatImagery(); return;
+  }
+  const img = sat.img, R = sim.radarRange, N = 20, cell = (2*R)/N;
+  ctx.save();
+  ctx.globalAlpha = 0.72; // mute the basemap into the dark console theme
+  for(let j=0;j<N;j++){
+    const y0 = -R + j*cell, y1 = y0 + cell;
+    for(let i=0;i<N;i++){
+      const x0 = -R + i*cell, x1 = x0 + cell;
+      const cx = (x0+x1)/2, cy = (y0+y1)/2;
+      if(cx*cx + cy*cy > R*R) continue; // outside the radar disc
+      // world corners: A west/north, B east/north, C west/south.
+      // project3d returns a SHARED object — copy each point before
+      // projecting the next (same aliasing trap as line3d).
+      const pA = project3d(x0, y1, 0); if(!pA) continue;
+      const ax = pA.sx, ay = pA.sy;
+      const pB = project3d(x1, y1, 0); if(!pB) continue;
+      const bx = pB.sx, by = pB.sy;
+      const pC = project3d(x0, y0, 0); if(!pC) continue;
+      const cpx = pC.sx, cpy = pC.sy;
+      satUV(x0, y1); const u0 = _satUV.u, v0 = _satUV.v;
+      satUV(x1, y0); const u1 = _satUV.u, v1 = _satUV.v;
+      const sw = u1 - u0, sh = v1 - v0;
+      if(sw <= 0 || sh <= 0) continue;
+      ctx.save();
+      ctx.transform((bx-ax)/sw, (by-ay)/sw, (cpx-ax)/sh, (cpy-ay)/sh, ax, ay);
+      ctx.drawImage(img, u0, v0, sw, sh, 0, 0, sw, sh);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+function drawRadar3d(ctx,w,h){
+  skyBackground(ctx,w,h);
+  if(w<80||h<80) return;
+  setupCam3d(w,h);
+  // stars (fixed pseudo-random, screen space, upper sky only)
+  for(const st of STARS){ ctx.fillStyle=`rgba(200,220,235,${st.a.toFixed(2)})`; ctx.fillRect(st.x*w, st.y*h, st.r, st.r); }
+  // real satellite basemap on the ground plane (falls back to plain background if offline)
+  drawSatGround(ctx);
+  const spec=WPN[sim.weapon], sel=sim.tracks.find(t=>t.hex===sim.selected), ic=sim.intercept;
+  // ground grid: range rings (fading with distance for depth) + spokes
+  const step=sim.radarRange<=80?20:sim.radarRange<=200?50:100;
+  for(let r=step;r<=sim.radarRange;r+=step){
+    const fa=0.28*(1-(r/sim.radarRange)*0.55);
+    circleOnPlane(ctx, r, 0, `rgba(110,200,212,${fa.toFixed(3)})`, 1);
+    const pr=project3d(0, r, 0);
+    if(pr){ ctx.fillStyle="rgba(110,200,212,0.7)"; ctx.font="10px 'IBM Plex Mono',monospace"; ctx.fillText(r+"", pr.sx+4, pr.sy); }
+  }
+  for(let a=0;a<360;a+=30){
+    const rad=a*Math.PI/180;
+    line3d(ctx, Math.sin(rad)*6, Math.cos(rad)*6, 0, Math.sin(rad)*sim.radarRange, Math.cos(rad)*sim.radarRange, 0, "rgba(110,200,212,0.14)", 1);
+  }
+  // drifting cloud layer (FL300). (Fake terrain-hill shading was removed:
+  // the ground plane now shows real NASA BlueMarble satellite imagery.)
+  for(const c of CLOUDS){
+    const cxp=c.x+Math.sin(sim.clock*0.02*c.sp)*20;
+    const cz3=(30000/3280.84)*VEX;
+    const pr=project3d(cxp,-c.y,cz3);
+    if(!pr) continue;
+    const rr=Math.max(18, c.r*_cam.focal/Math.max(pr.cz,1)*0.9);
+    const g=ctx.createRadialGradient(pr.sx,pr.sy,0,pr.sx,pr.sy,rr);
+    g.addColorStop(0,"rgba(200,215,225,0.10)"); g.addColorStop(0.7,"rgba(200,215,225,0.05)"); g.addColorStop(1,"rgba(200,215,225,0)");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(pr.sx,pr.sy,rr,0,Math.PI*2); ctx.fill();
+  }
+  // altitude pole at origin (FL100..FL400) + altitude shelf rings
+  line3d(ctx, 0,0,0, 0,0,(45000/3280.84)*VEX, "rgba(110,200,212,0.25)", 1);
+  for(const fl of [100,200,300,400]){
+    const z=(fl*100/3280.84)*VEX;
+    circleOnPlane(ctx, sim.radarRange*0.92, z, "rgba(110,200,212,0.07)", 1);
+    const pr=project3d(0,0,z);
+    if(pr){ ctx.fillStyle="rgba(110,200,212,0.55)"; ctx.font="9px 'IBM Plex Mono',monospace"; ctx.fillText("FL"+fl, pr.sx+4, pr.sy+3); }
+  }
+  // WEZ rings on the ground plane (same colors as 2D)
+  if(sel&&ic){
+    circleOnPlane(ctx, spec.rMin, 0, "rgba(212,101,106,0.55)", 1.5, [3,3]);
+    circleOnPlane(ctx, spec.rNez, 0, "rgba(93,202,160,0.55)", 1.5);
+    circleOnPlane(ctx, spec.rMax, 0, "rgba(212,168,90,0.4)", 1.5, [5,4]);
+  }
+  // 3D trails: selected track (cyan) + nearest 4 live aircraft (pale contrails)
+  {
+    if(sel) drawTrail3d(ctx, sel, f=>`rgba(110,200,212,${(0.10+0.45*f).toFixed(3)})`);
+    const adsbNear=[...sim.tracks].filter(t=>t.source==="ADSB"&&t.status!=="SPLASH"&&t.hex!==sim.selected).sort((a,b)=>a.range-b.range).slice(0,4);
+    for(const t of adsbNear) drawTrail3d(ctx, t, f=>`rgba(220,230,235,${(0.06+0.30*f).toFixed(3)})`);
+  }
+  // project tracks, store screen pos + depth on the track (temp fields)
+  for(const t of sim.tracks){
+    const z=(t.alt/3280.84)*VEX;
+    const pr=project3d(t.x, -t.y, z);
+    if(pr){ t._sx=pr.sx; t._sy=pr.sy; t._d3=pr.cz; t._vis=true; }
+    else t._vis=false;
+  }
+  sortBuf.length=0;
+  for(const t of sim.tracks) if(t._vis) sortBuf.push(t);
+  sortBuf.sort((a,b)=>b._d3-a._d3); // far to near (painter's algorithm)
+  for(const t of sortBuf){
+    const z=(t.alt/3280.84)*VEX;
+    const s=Math.max(0.55,Math.min(1.5,260/t._d3));
+    const fade=Math.max(0.4,Math.min(1,420/t._d3)); // atmospheric haze: far = fainter
+    const locked=t.status==="LOCKED"||t.status==="FIRE";
+    const col=locked?OK:sim.selected===t.hex?CYAN:t.source==="ADSB"?FG:MUTED;
+    if(t.status==="SPLASH"){
+      const a=Math.max(0,1-t.splashT/6);
+      ctx.strokeStyle=`rgba(212,101,106,${a})`; ctx.lineWidth=2;
+      const r=8*s+((t.splashT*8)%14);
+      ctx.beginPath(); ctx.arc(t._sx,t._sy,r,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle=`rgba(212,101,106,${a})`; ctx.font="10px 'IBM Plex Mono',monospace";
+      ctx.fillText("SPLASH", t._sx+10, t._sy-4);
+      continue;
+    }
+    // drop line to ground + ground dot
+    line3d(ctx, t.x,-t.y,z, t.x,-t.y,0, locked?"rgba(93,202,160,0.35)":"rgba(110,200,212,0.2)", 1);
+    const gp=project3d(t.x,-t.y,0);
+    if(gp){
+      ctx.fillStyle="rgba(110,200,212,0.5)"; ctx.beginPath(); ctx.arc(gp.sx,gp.sy,2,0,Math.PI*2); ctx.fill();
+      if(sim.selected===t.hex){ ctx.strokeStyle="rgba(110,200,212,0.55)"; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(gp.sx,gp.sy,5,0,Math.PI*2); ctx.stroke(); }
+    }
+    // atmospheric haze: far contacts render fainter
+    ctx.globalAlpha=fade;
+    // halo behind the selected track marker
+    if(sim.selected===t.hex){
+      const hg=ctx.createRadialGradient(t._sx,t._sy,0,t._sx,t._sy,26*s);
+      hg.addColorStop(0,"rgba(110,200,212,0.28)"); hg.addColorStop(1,"rgba(110,200,212,0)");
+      ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(t._sx,t._sy,26*s,0,Math.PI*2); ctx.fill();
+    }
+    // marker diamond
+    const hs=6*s;
+    ctx.fillStyle=col;
+    ctx.beginPath(); ctx.moveTo(t._sx,t._sy-hs); ctx.lineTo(t._sx+hs*0.8,t._sy+hs*0.8); ctx.lineTo(t._sx-hs*0.8,t._sy+hs*0.8); ctx.closePath(); ctx.fill();
+    if(locked){ ctx.strokeStyle=t.status==="FIRE"?DANGER:OK; ctx.lineWidth=1.5; ctx.strokeRect(t._sx-11*s,t._sy-11*s,22*s,22*s); }
+    else if(sim.selected===t.hex){ ctx.strokeStyle=CYAN; ctx.lineWidth=1.5; ctx.strokeRect(t._sx-10*s,t._sy-10*s,20*s,20*s); }
+    ctx.fillStyle=locked?OK:FG; ctx.font="10px 'IBM Plex Mono',monospace";
+    ctx.fillText(`${t.id} FL${String(Math.round(t.alt/100)).padStart(3,"0")}`, t._sx+9, t._sy-4);
+    ctx.fillStyle=MUTED; ctx.font="9px 'IBM Plex Mono',monospace";
+    ctx.fillText(`${t.range.toFixed(0)}km`, t._sx+9, t._sy+8);
+    if(sim.nearestHex===t.hex){
+      const pr2=(13+3*Math.sin(sim.clock*4))*s;
+      ctx.strokeStyle=`rgba(212,168,90,${(0.55+0.35*Math.sin(sim.clock*4)).toFixed(2)})`;
+      ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(t._sx,t._sy,pr2,0,Math.PI*2); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+  // intercept point (at target altitude) + dashed line from target
+  if(ic&&sel&&sel.status!=="SPLASH"){
+    const iz=(sel.alt/3280.84)*VEX;
+    line3d(ctx, sel.x,-sel.y,iz, ic.ix,-ic.iy,iz, "rgba(212,168,90,0.5)", 1, [4,4]);
+    const pr=project3d(ic.ix,-ic.iy,iz);
+    if(pr){
+      ctx.strokeStyle=WARN; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(pr.sx,pr.sy,7,0,Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pr.sx-10,pr.sy); ctx.lineTo(pr.sx+10,pr.sy); ctx.moveTo(pr.sx,pr.sy-10); ctx.lineTo(pr.sx,pr.sy+10); ctx.stroke();
+      ctx.fillStyle=WARN; ctx.font="9px 'IBM Plex Mono',monospace";
+      ctx.fillText("IP", pr.sx+11, pr.sy-3); ctx.fillText(ic.tti.toFixed(0)+"s", pr.sx+11, pr.sy+8);
+    }
+  }
+  // Watch volume ring on the ground plane + selected-track predicted path.
+  if(sim.watchKm<sim.radarRange) circleOnPlane(ctx, sim.watchKm, 0, "rgba(212,168,90,0.35)", 1, [6,4]);
+  if(sel&&sel.status!=="SPLASH"){
+    const pz=(sel.alt/3280.84)*VEX;
+    let ppx=sel.x, ppy=sel.y;
+    for(const s of [10,20,30]){
+      const pp=filterPredict(sel,s);
+      line3d(ctx, ppx,-ppy,pz, pp.x,-pp.y,pz, "rgba(110,200,212,0.5)", 1, [3,4]);
+      ppx=pp.x; ppy=pp.y;
+    }
+  }
+  // missiles in 3D (every salvo round; smoke trail follows the primary only)
+  for(const mis of sim.missiles){
+    const malt=missileAlt3d(mis);
+    const mz=(malt/3280.84)*VEX;
+    if(mis===sim.missiles[0] && mTrailN>1){
+      // smoke trail: tapering, fading toward the tail + drifting smoke puffs.
+      // project3d returns a shared object — copy each point's screen coords
+      // before projecting the next, or the segment collapses (see line3d).
+      for(let i=0;i<mTrailN-1;i++){
+        const a=mTrail3d[(mTrailHead-mTrailN+i+MTR_MAX*2)%MTR_MAX];
+        const b=mTrail3d[(mTrailHead-mTrailN+i+1+MTR_MAX*2)%MTR_MAX];
+        const pa=project3d(a.x,-a.y,a.z); if(!pa) continue;
+        const pax=pa.sx, pay=pa.sy;
+        const pb=project3d(b.x,-b.y,b.z); if(!pb) continue;
+        const f=(i+1)/mTrailN; // 0 tail → 1 head
+        ctx.strokeStyle=`rgba(212,101,106,${(0.12+0.75*f).toFixed(3)})`;
+        ctx.lineWidth=1.2+3.0*f;
+        ctx.beginPath(); ctx.moveTo(pax,pay); ctx.lineTo(pb.sx,pb.sy); ctx.stroke();
+        if(i%6===0 && i<mTrailN-8){
+          const age=1-f; // smoke puff: pale, growing, fading with age
+          ctx.fillStyle=`rgba(200,210,215,${(0.10*age).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(pax,pay,2+7*age,0,Math.PI*2); ctx.fill();
+        }
+      }
+    }
+    line3d(ctx, mis.x,-mis.y,mz, mis.x,-mis.y,0, "rgba(212,101,106,0.35)", 1, [3,4]);
+    // Live track: missile → target (amber to the last-known point if the
+    // target was lost). Mirrors the 2D scope's dashed missile-to-target line.
+    {
+      const tgt3=sim.tracks.find(t=>t.hex===mis.tgtHex);
+      const tLive3=tgt3&&tgt3.status!=="SPLASH";
+      const tx3=tLive3?tgt3.x:mis.lastTx, ty3=tLive3?tgt3.y:mis.lastTy;
+      const tz3=tgt3?(tgt3.alt/3280.84)*VEX:mz;
+      if(tx3!==undefined){
+        line3d(ctx, mis.x,-mis.y,mz, tx3,-ty3,tz3, tLive3?"rgba(212,101,106,0.9)":"rgba(212,168,90,0.9)", 1.5, [6,4]);
+      }
+    }
+    const pr=project3d(mis.x,-mis.y,mz);
+    if(pr){
+      const vl=Math.hypot(mis.vx,mis.vy)||1;
+      // exhaust glow + flame: bright radial halo at the head, hot line back
+      // along the trail toward the previous trail point
+      const eg=ctx.createRadialGradient(pr.sx,pr.sy,0,pr.sx,pr.sy,28);
+      eg.addColorStop(0,"rgba(255,190,90,0.95)"); eg.addColorStop(0.35,"rgba(255,120,40,0.4)"); eg.addColorStop(1,"rgba(255,120,40,0)");
+      ctx.fillStyle=eg; ctx.beginPath(); ctx.arc(pr.sx,pr.sy,28,0,Math.PI*2); ctx.fill();
+      if(mTrailN>2){
+        const tp=mTrail3d[(mTrailHead-2+MTR_MAX*2)%MTR_MAX];
+        const tpr=project3d(tp.x,-tp.y,tp.z);
+        if(tpr){ ctx.strokeStyle="rgba(255,200,110,0.9)"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(tpr.sx,tpr.sy); ctx.lineTo(pr.sx,pr.sy); ctx.stroke(); }
+      }
+      line3d(ctx, mis.x,-mis.y,mz, mis.x+(mis.vx/vl)*10, -(mis.y+(mis.vy/vl)*10), mz, "rgba(212,101,106,0.9)", 2);
+      const hs=8;
+      ctx.save(); ctx.translate(pr.sx,pr.sy);
+      ctx.fillStyle=DANGER;
+      ctx.beginPath(); ctx.moveTo(0,-hs); ctx.lineTo(hs*0.7,hs*0.7); ctx.lineTo(-hs*0.7,hs*0.7); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle=DANGER; ctx.font="10px 'IBM Plex Mono',monospace";
+      ctx.fillText(`MSL ${mis.id} ${mis.phase}`, pr.sx+10, pr.sy-2);
+      ctx.fillStyle=MUTED; ctx.font="9px 'IBM Plex Mono',monospace";
+      ctx.fillText(`ALT ${Math.round(malt/100)*100} ft`, pr.sx+10, pr.sy+9);
+      ctx.fillStyle="rgba(212,101,106,0.9)"; ctx.font="9px 'IBM Plex Mono',monospace";
+      ctx.fillText(`${mis.range.toFixed(1)}km TGO ${mis.tgo.toFixed(0)}s`, pr.sx+10, pr.sy+20);
+    }
+  }
+  // detonation: big flash + expanding shockwave rings + debris + smoke column
+  if(deto.active){
+    const p=deto.t/deto.dur, a=1-p;
+    const col=deto.kill?"212,101,106":"225,225,225";
+    const dz=(deto.alt/3280.84)*VEX;
+    const pr=project3d(deto.x,-deto.y,dz);
+    if(pr){
+      const R=12+p*110;
+      const g=ctx.createRadialGradient(pr.sx,pr.sy,0,pr.sx,pr.sy,R);
+      g.addColorStop(0,`rgba(255,244,210,${a})`);
+      g.addColorStop(0.35,`rgba(255,180,90,${a*0.85})`);
+      g.addColorStop(0.6,`rgba(${col},${a*0.7})`);
+      g.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(pr.sx,pr.sy,R,0,Math.PI*2); ctx.fill();
+      // debris: preallocated particles flying out from the burst point
+      for(let i=0;i<DETO_N;i++){
+        const pt=detoParts[i];
+        const dx=Math.cos(pt.a)*Math.cos(pt.e)*pt.sp*p, dy=Math.sin(pt.a)*Math.cos(pt.e)*pt.sp*p, dz2=Math.sin(pt.e)*pt.sp*p*0.6;
+        const dp=project3d(deto.x+dx,-(deto.y+dy),dz+dz2);
+        if(dp){ ctx.fillStyle=`rgba(255,190,120,${(a*0.9).toFixed(3)})`; ctx.beginPath(); ctx.arc(dp.sx,dp.sy,1.6,0,Math.PI*2); ctx.fill(); }
+      }
+      // lingering smoke column rising from the burst
+      for(let k=0;k<3;k++){
+        const sy=dz+k*2.2*p+1.2, sp2=project3d(deto.x,-deto.y,sy);
+        if(sp2){ ctx.fillStyle=`rgba(180,190,195,${(a*0.16*(1-k*0.25)).toFixed(3)})`; ctx.beginPath(); ctx.arc(sp2.sx,sp2.sy,4+k*5*p,0,Math.PI*2); ctx.fill(); }
+      }
+      ctx.fillStyle=`rgba(255,255,255,${a})`; ctx.font="bold 12px 'IBM Plex Mono',monospace";
+      ctx.fillText(deto.kill?"SPLASH":"MISS", pr.sx+18, pr.sy-16);
+    }
+    circleOnPlane(ctx, p*34, 0, `rgba(${col},${a})`, 2.5);
+    circleOnPlane(ctx, p*34, dz, `rgba(${col},${a*0.7})`, 2);
+    circleOnPlane(ctx, p*22, dz, `rgba(${col},${a*0.35})`, 1.5);
+  }
+  // own-ship on the ground + heading tick (with a soft cyan halo)
+  const op=project3d(0,0,0);
+  if(op){
+    const og=ctx.createRadialGradient(op.sx,op.sy,0,op.sx,op.sy,22);
+    og.addColorStop(0,"rgba(110,200,212,0.30)"); og.addColorStop(1,"rgba(110,200,212,0)");
+    ctx.fillStyle=og; ctx.beginPath(); ctx.arc(op.sx,op.sy,22,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=CYAN;
+    ctx.beginPath(); ctx.moveTo(op.sx,op.sy-8); ctx.lineTo(op.sx+6,op.sy+6); ctx.lineTo(op.sx-6,op.sy+6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=MUTED; ctx.font="9px 'IBM Plex Mono',monospace";
+    ctx.fillText("OWN", op.sx+9, op.sy+3);
+    const oh=sim.own.heading*Math.PI/180;
+    line3d(ctx, 0,0,0, Math.sin(oh)*8, Math.cos(oh)*8, 0, "rgba(110,200,212,0.7)", 1.5);
+  }
+  // HUD text + selected-track info box (same content as 2D)
+  ctx.fillStyle="rgba(110,200,212,0.6)"; ctx.font="10px 'IBM Plex Mono',monospace";
+  ctx.fillText(`3D  ${sim.radarRange} km  AZ ${String(Math.round(wrap(view3d.az*180/Math.PI))).padStart(3,"0")}°  EL ${Math.round(view3d.el*180/Math.PI)}°${view3d.autoRot?"  ROT":""}`, 8, h-10);
+  if(sel&&ic&&overlayOn){
+    ctx.fillStyle="rgba(7,9,12,0.72)"; ctx.fillRect(8,8,176,44); ctx.strokeStyle=sel.range<=spec.rNez?OK:sel.range<=spec.rMax?WARN:DANGER; ctx.strokeRect(8,8,176,44);
+    ctx.font="10px 'IBM Plex Mono',monospace";
+    ctx.fillStyle=CYAN; ctx.fillText(`${sel.id}  ${sel.type}`,14,20);
+    const braaS=`${String(sel.brg.toFixed(0)).padStart(3,"0")}/${sel.range.toFixed(0)} FL${String(Math.round(sel.alt/100)).padStart(3,"0")}`;
+    ctx.fillStyle=FG; ctx.fillText(braaS,14,36);
+    ctx.fillStyle=ic.commit==="CLEARED"?OK:(ic.commit==="NO SHOOT"||ic.commit==="TOO CLOSE"?DANGER:WARN);
+    ctx.fillText(`${ic.commit} ${(ic.pk*100).toFixed(0)}%`,14+ctx.measureText(braaS).width+6,36);
+  }
+  if(sim.flash>0){ ctx.fillStyle=`rgba(212,101,106,${Math.min(0.28,sim.flash)})`; ctx.fillRect(0,0,w,h); }
+}
+function pick3d(cx,cy){
+  const b=wrapEl.getBoundingClientRect();
+  const mx=cx-b.left, my=cy-b.top;
+  let best=null;
+  for(const t of sim.tracks){
+    if(!t._vis) continue;
+    const d=Math.hypot(t._sx-mx, t._sy-my);
+    if(d<30&&(!best||d<best.d)) best={hex:t.hex,d};
+  }
+  return best&&best.hex;
+}
+function drawTraj(ctx,w,h){
+  ctx.fillStyle="#05080c"; ctx.fillRect(0,0,w,h);
+  const m=sim.missiles[0]; // trajectory shows the primary round
+  if(!m||m.history.length<2){ ctx.fillStyle=MUTED; ctx.font="10px 'IBM Plex Mono',monospace"; ctx.fillText("NO FLYOUT",14,h/2+4); return; }
+  const maxR=Math.max(m.range0,1), maxT=Math.max(m.t,0.1);
+  ctx.strokeStyle=CYAN; ctx.beginPath();
+  m.history.forEach((p,i)=>{ const x=8+(p.t/maxT)*(w-16), y=h-8-(p.r/maxR)*(h-16); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.stroke();
+  ctx.fillStyle=MUTED; ctx.font="9px 'IBM Plex Mono',monospace"; ctx.fillText(m.phase,12,14);
+}
+
+// snap (optional): {t, ic, m} captured at launch, so the post-engagement
+// report uses the engaged target + firing solution even after the selection
+// moves on. Without a snap it uses the current selection (manual export).
+function pdf(snap){
+  const t=snap?snap.t:sim.tracks.find(x=>x.hex===sim.selected), ic=snap?snap.ic:sim.intercept; if(!t||!ic) return null;
+  const spec=WPN[sim.weapon], m=snap?snap.m:sim.missiles[0];
+  const lines=[
+    "MLS-O ATLAS FIRING SOLUTION",
+    new Date().toISOString(),
+    `TARGET ${t.id} ${t.type} ${t.hex}`,
+    `BRAA ${braa(t,ic.aspect)}`,
+    `RANGE ${t.range.toFixed(2)} km  ALT ${Math.round(t.alt)} ft`,
+    `GS ${Math.round(t.gs)} kt  HDG ${Math.round(t.heading)}`,
+    `LAUNCH AZ ${ic.launchAz.toFixed(1)}  IP R ${ic.iRange.toFixed(2)} km`,
+    `TTI ${ic.tti.toFixed(1)} s  LEAD ${ic.lead.toFixed(1)} deg`,
+    `CLOSING ${ic.closing.toFixed(0)} m/s  ASPECT ${ic.aspect}`,
+    `COMMIT ${ic.commit}  WEZ ${ic.wezBand}  Pk ${(ic.pk*100).toFixed(0)}%`,
+    `LAW ${ic.law}  N' ${ic.nPrime.toFixed(1)}  G ${ic.gCmd.toFixed(1)}`,
+    `CBDR ${ic.cbdr?"YES":"NO"}  LOS ${(ic.losRate*57.2958).toFixed(2)} deg/s  TGT ACC ${(Math.hypot(t.fax||0,t.fay||0)*1000).toFixed(1)} m/s2`,
+    `WEZ-EFF ${ic.rMinEff.toFixed(1)}/${ic.rNezEff.toFixed(1)}/${ic.rMaxEff.toFixed(1)} km  LAR ${ic.larLimit||"OK"}`,
+    `WEAPON ${m?m.weapon:sim.weapon}  ID ${m?m.id:"PRE-LAUNCH"}`,
+    `WEZ ${spec.rMin}/${spec.rNez}/${spec.rMax} km`,
+    `OWN ${sim.own.lat.toFixed(4)} ${sim.own.lon.toFixed(4)} HDG ${sim.own.heading.toFixed(0)}`,
+    `MODE ${sim.mode}  SCAN ${sim.scanMode}`,
+    `SIMULATION ONLY - TRAINING CONSOLE`,
+    `Pk / WEZ / FIRING SOLUTION ARE UNVALIDATED MODEL VALUES,`,
+    `NOT REAL-WORLD PROBABILITIES. DO NOT USE OPERATIONALLY.`
+  ];
+  const esc=s=>String(s).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+  let content="BT /F1 11 Tf 50 760 Td\n";
+  lines.forEach((ln,i)=>{ content += (i? "0 -16 Td ":"") + `(${esc(ln)}) Tj\n`; });
+  content+="ET\n";
+  const objs=[
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${content.length} >>\nstream\n${content}endstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>"
+  ];
+  let pdf="%PDF-1.4\n"; const offs=[0];
+  objs.forEach((o,i)=>{ offs.push(pdf.length); pdf+=`${i+1} 0 obj\n${o}\nendobj\n`; });
+  const xref=pdf.length;
+  pdf+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
+  offs.slice(1).forEach(o=> pdf+=String(o).padStart(10,"0")+" 00000 n \n");
+  pdf+=`trailer << /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const a=document.createElement("a");
+  const url=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));
+  a.href=url;
+  a.download=`MLS-Omega-FSOL-${t.id}-${Date.now()}.pdf`;
+  // iOS Safari ignores programmatic clicks on detached anchors — the link
+  // must be in the DOM for the tap gesture to open/download the file.
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ a.remove(); URL.revokeObjectURL(url); }, 60000);
+  return a.download;
+}
+
+let tab="trk";
+let overlayOn = localStorage.getItem("mls-overlay") !== "0";
+const $ = id => document.getElementById(id);
+function metric(l,v,cls){ return `<div class="metric"><b>${l}</b><span class="${cls||""}">${v}</span></div>`; }
+// ---- renderHUD helpers: build static DOM once, update in place. The old
+// renderHUD rebuilt innerHTML of nearly every panel ~12x/sec, which
+// destroyed tap targets mid-tap (buttons missed taps, the weapon <select>
+// closed instantly, list scroll jumped). Nothing here recreates elements.
+const FSOL_LABELS=["COMMIT","Pk","RANGE","TTI","LAUNCH AZ","IP R","CLOSING","ASPECT","LEAD","G CMD","CBDR","LOS RATE"];
+const MSL_LABELS=["WEAPON","PHASE","RANGE","TGO","GUIDE","LINK","MOTOR","Pk","STEER"];
+function buildMetricSpans(el, labels){
+  el.innerHTML=labels.map(l=>`<div class="metric"><b>${l}</b><span>—</span></div>`).join("");
+  return [...el.querySelectorAll(".metric span")];
+}
+const fsolSpans=buildMetricSpans($("fsol-metrics"), FSOL_LABELS);
+const mslSpans=buildMetricSpans($("msl-metrics"), MSL_LABELS);
+// Contact details (selected track) — static spans, updated in place.
+const DET_LABELS=["CALLSIGN","TYPE","HEX","SOURCE","ALTITUDE","SPEED","HEADING","RANGE","BEARING","SQUAWK","CLOSING","STATUS","THREAT","THRT BASE","CPA","QUALITY","LAST UPD","FIRST SEEN"];
+const detSpans=buildMetricSpans($("trk-detail"), DET_LABELS);
+// Engagement log — FIRE/LOCK/SPLASH/MISS events with timestamps.
+const ENG_KINDS=new Set(["FIRE","LOCK","SPLASH","MISS","TERM","MID"]);
+let lastEngLog="";
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function renderEngLog(){
+  const el=$("eng-log"); if(!el) return;
+  const rows=sim.log.filter(e=>ENG_KINDS.has(e.kind)).slice(0,12);
+  const html=rows.length?rows.map(e=>`<div class="log-row k-${e.kind}"><span class="lt">${new Date(e.t).toISOString().slice(11,19)}Z</span><span class="lk">${e.kind}</span><span class="lx">${esc(e.text)}</span></div>`).join(""):`<div class="log-empty">NO ENGAGEMENTS YET — LOCK AND FIRE TO LOG</div>`;
+  if(html!==lastEngLog){ el.innerHTML=html; lastEngLog=html; }
+  setText($("log-n"), String(rows.length));
+}
+// Pk calibration panel — predicted vs observed hit rate by Pk bucket.
+// Rebuilt only when the content changes (same static-DOM rule as the rest
+// of the HUD: never recreate elements ~12x/sec).
+let lastPkCal="";
+function renderPkCal(){
+  const el=$("pk-cal"); if(!el) return;
+  const s=pkCal.stats();
+  let html=`<div class="sys-row"><span style="color:var(--muted)">PK CAL</span><span>${s.calibrated?("×"+s.mult.toFixed(2)+" · n="+s.n):("UNCALIBRATED · n="+s.n)}</span></div>`;
+  for(const r of s.rows){
+    if(!r.n) continue;
+    html+=`<div class="sys-row"><span style="color:var(--muted)">${r.lo.toFixed(2)}–${r.hi.toFixed(2)}</span><span>pred ${Math.round(r.predRate*100)}% obs ${Math.round(r.obsRate*100)}% n=${r.n}</span></div>`;
+  }
+  if(html!==lastPkCal){ el.innerHTML=html; lastPkCal=html; }
+}
+const cmdArmBtn=$("cmd-arm"), cmdFireBtn=$("cmd-fire");
+const mtabBtns=[...document.querySelectorAll("#mtabs button")];
+function setText(el, v){ if(el && el.textContent!==v) el.textContent=v; }
+function setClass(el, cls){ if(el && el.className!==cls) el.className=cls; }
+let lastChain="", lastFoot="", lastSysLog="";
+const trkRows=new Map(), adsbRows=new Map();
+let adsbEmptyEl=null;
+function renderTrkList(){
+  const listEl=$("trk-list");
+  const threat=t=>(t.threat??threatScore(t));
+  const list=[...sim.tracks].sort((a,b)=>threat(a)-threat(b));
+  const seen=new Set(); let prev=null;
+  for(const t of list){
+    seen.add(t.hex);
+    let row=trkRows.get(t.hex);
+    if(!row){
+      row=document.createElement("button");
+      row.className="row trk-row"; row.dataset.hex=t.hex;
+      row.innerHTML=`<span class="accent"></span><span style="color:var(--muted)"></span><span style="text-align:right;color:var(--muted)"></span><span style="text-align:right"></span><span style="text-align:right"></span>`;
+      row._cells=[...row.querySelectorAll("span")];
+      trkRows.set(t.hex,row);
+    }
+    const c=row._cells;
+    setText(c[0],t.id); setText(c[1],t.type);
+    setText(c[2],t.source==="ADSB"?"ADS":"TRN");
+    setText(c[3],t.range.toFixed(0));
+    setText(c[4],t.status);
+    setClass(c[4],t.status==="LOCKED"?"ok":t.status==="FIRE"||t.status==="SPLASH"?"danger":"warn");
+    setClass(row,`row trk-row ${sim.selected===t.hex?"sel":""} ${(t.status==="LOCKED"||t.status==="FIRE")?"locked":""}`);
+    if(row.parentNode!==listEl || row.previousElementSibling!==prev) listEl.insertBefore(row, prev?prev.nextSibling:null);
+    prev=row;
+  }
+  for(const [hex,row] of trkRows){ if(!seen.has(hex)){ row.remove(); trkRows.delete(hex); } }
+}
+function renderAdsbList(){
+  const listEl=$("adsb-list");
+  if(!sim.adsb.length){
+    if(!adsbEmptyEl){ adsbEmptyEl=document.createElement("div"); adsbEmptyEl.className="row"; adsbEmptyEl.style.cssText="color:var(--muted);text-align:center"; listEl.appendChild(adsbEmptyEl); }
+    const emptyMsg=sim.adsbStatus==="OFFLINE"?"FEED OFFLINE — NO ENDPOINT REACHABLE":sim.adsbStatus==="DEGRADED"?"NO TRAFFIC IN VOLUME — FEED DEGRADED":sim.adsbStatus==="STALE"?"FEED STALE — SHOWING LAST KNOWN TRAFFIC":sim.adsbStatus==="LOCATING"?"ACQUIRING LOCATION…":sim.adsbStatus==="LIVE"?"LIVE · 0 AC IN VOL":"NO TRAFFIC IN VOLUME";
+    setText(adsbEmptyEl, emptyMsg);
+    for(const [hex,row] of adsbRows){ row.remove(); adsbRows.delete(hex); }
+    return;
+  }
+  if(adsbEmptyEl){ adsbEmptyEl.remove(); adsbEmptyEl=null; }
+  const seen=new Set(); let prev=null;
+  for(const a of sim.adsb){
+    seen.add(a.hex);
+    let row=adsbRows.get(a.hex);
+    if(!row){
+      row=document.createElement("button");
+      row.className="row adsb-row"; row.dataset.adsb=a.hex;
+      row.innerHTML=`<span class="accent"></span><span style="color:var(--muted)"></span><span style="text-align:right"></span>`;
+      row._cells=[...row.querySelectorAll("span")];
+      adsbRows.set(a.hex,row);
+    }
+    const c=row._cells, tracked=sim.tracks.some(t=>t.hex===a.hex);
+    setText(c[0],`${a.mil?"■ ":""}${a.callsign.slice(0,7)}`);
+    setText(c[1],a.type.slice(0,10));
+    setText(c[2],String(Math.round(a.gs)));
+    setClass(row,`row adsb-row ${sim.selected===a.hex?"sel":tracked?"trk":""}`);
+    if(row.parentNode!==listEl || row.previousElementSibling!==prev) listEl.insertBefore(row, prev?prev.nextSibling:null);
+    prev=row;
+  }
+  for(const [hex,row] of adsbRows){ if(!seen.has(hex)){ row.remove(); adsbRows.delete(hex); } }
+}
+function renderHUD(){
+  const sel=sim.tracks.find(t=>t.hex===sim.selected), ic=sim.intercept, m=sim.missile, spec=WPN[sim.weapon], rem=sim.loadout[sim.weapon];
+  const inh=inhibit(ic&&ic.commit, sim.override);
+  const canFire=sim.mode==="LOCKED"&&sim.armed&&rem>0&&!inh;
+  $("st-mode").textContent=sim.mode;
+  $("st-scan").textContent=sim.scanMode;
+  const ad=$("st-adsb"); ad.textContent=sim.adsbStatus==="LIVE"?(sim.adsb.length?`LIVE · ${sim.adsbSource}`:"LIVE · 0"):sim.adsbStatus;
+  ad.className=sim.adsbStatus==="LIVE"?"ok":sim.adsbStatus==="DEGRADED"?"warn":sim.adsbStatus==="OFFLINE"?"danger":"warn";
+  $("st-wpn").textContent=`${sim.weapon} ×${rem}`;
+  $("st-time").textContent=new Date().toISOString().slice(11,19)+"Z";
+  $("rng-badge").textContent=sim.radarRange+" KM";
+  const hb=$("hdg-btn"); if(hb){ hb.textContent=sim.headingUp?"HDG":"N-UP"; hb.classList.toggle("active", sim.headingUp); }
+  const v3=$("view3d-btn"); if(v3){ v3.textContent=view3d.on?"3D":"2D"; v3.classList.toggle("active", view3d.on); }
+  const ob=$("ovl-btn"); if(ob) ob.classList.toggle("active", overlayOn);
+  const sb=$("snd-btn"); if(sb){ sb.textContent=soundOn?"SND ON":"SND"; sb.classList.toggle("active", soundOn); }
+  const rt=$("radar-title"); if(rt) rt.textContent=view3d.on?"3D AIR PICTURE":"AESA SCOPE";
+  const vh=$("view3d-hint"); if(vh) vh.classList.toggle("hidden", !view3d.on);
+  updateSatAttr();
+  $("adsb-n").textContent=String(sim.adsb.length);
+  const inVol=sim.tracks.filter(t=>t.source==="ADSB"&&t.status!=="SPLASH"&&t.range<=sim.watchKm).length;
+  setText($("watch-v"), sim.watchKm+" KM");
+  setText($("watch-n"), inVol+" IN VOL");
+  $("trk-n").textContent=String(sim.tracks.length);
+  $("law-badge").textContent=ic?ic.law:"STANDBY";
+  $("msl-badge").textContent=sim.missiles.length>1?("SALVO ×"+sim.missiles.length):(m?m.phase:"SAFE");
+  const pill=$("adsb-pill");
+  if(pill){ pill.textContent=sim.adsbStatus; pill.className="pill "+(sim.adsbStatus==="LIVE"?"live":sim.adsbStatus==="DEGRADED"?"degraded":sim.adsbStatus==="STALE"?"stale":sim.adsbStatus==="OFFLINE"?"offline":"idle"); }
+  const chainHtml=["SEARCH","TRACK","LOCK","ARM","FIRE"].map((id,i)=>{
+    const on=id==="SEARCH"||(id==="TRACK"&&sim.mode!=="SEARCH")||(id==="LOCK"&&(sim.mode==="LOCKED"||sim.mode==="FIRE"))||(id==="ARM"&&sim.armed)||(id==="FIRE"&&sim.mode==="FIRE");
+    return `<span class="${on?(id==="FIRE"?"fire":"on"):"off"}">${i?"> ":""}${id}</span>`;
+  }).join("");
+  if(chainHtml!==lastChain){ $("chain").innerHTML=chainHtml; lastChain=chainHtml; }
+  setText(cmdArmBtn, sim.armed?"ARMED":"ARM");
+  setClass(cmdArmBtn, sim.armed?"btn fire":"btn");
+  setText(cmdFireBtn, `FIRE ×${rem}`);
+  cmdFireBtn.disabled=!canFire;
+  mtabBtns.forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
+  document.querySelectorAll("[data-tab].panel").forEach(el=>{
+    const id=el.getAttribute("data-tab");
+    if(window.innerWidth>=1024) el.classList.remove("hidden");
+    else el.classList.toggle("hidden", id!==tab);
+  });
+  renderAdsbList();
+  // nearest live aircraft (closest-approach alert) — computed every HUD tick
+  let nearest=null;
+  for(const t of sim.tracks){ if(t.source!=="ADSB"||t.status==="SPLASH") continue; if(!nearest||t.range<nearest.range) nearest=t; }
+  sim.nearestHex=nearest?nearest.hex:null;
+  const af=$("adsb-foot");
+  if(af){
+    const hist=sim.log.filter(e=>e.kind==="ADSB").slice(0,3);
+    const footHtml=`<div class="lbl">FEED</div>` +
+      [["STATUS",sim.adsbStatus],["SOURCE",sim.adsbSource||"—"],["CONTACTS",String(sim.adsb.length)],["RANGE",sim.radarRange+" KM"]].map(([l,v])=>`<div class="sys-row"><span style="color:var(--muted)">${l}</span><span>${v}</span></div>`).join("") +
+      (nearest?`<div class="nearest-row"><b>NEAREST ${nearest.id}</b><span>${nearest.range.toFixed(1)} km · FL${String(Math.round(nearest.alt/100)).padStart(3,"0")} · ${Math.round(nearest.gs)} kt</span></div>`:"") +
+      (sim.cpaAlerts.length?`<div class="lbl">TRAFFIC ALERTS — CPA</div>`+sim.cpaAlerts.slice(0,3).map(a=>`<div class="cpa-row"><span style="color:${a.ra?"var(--danger)":"var(--warn)"}">${a.ra?"RA":"TA"} ${a.id}</span><span>CPA ${(a.dCpa/1.852).toFixed(1)} nm · ${Math.round(a.tCpa)} s</span></div>`).join(""):"") +
+      `<div class="lbl">FEED HISTORY</div>` +
+      (hist.length?hist.map(e=>`<div class="sys-row"><span class="accent">${new Date(e.t).toISOString().slice(11,19)}Z</span><span style="color:var(--muted)">${e.text}</span></div>`).join(""):`<div class="sys-row"><span style="color:var(--muted)">NO POLLS YET</span></div>`);
+    if(footHtml!==lastFoot){ af.innerHTML=footHtml; lastFoot=footHtml; }
+  }
+  renderTrkList();
+  renderEngLog();
+  // contact details (selected track) — static spans, values only
+  const dv=sel?[sel.id, sel.type, sel.hex.toUpperCase(), sel.source, Math.round(sel.alt)+" ft", Math.round(sel.gs)+" kt", Math.round(sel.heading)+"°", sel.range.toFixed(1)+" km", Math.round(sel.brg)+"°", sel.sq||"—", (sel.closing>0?"+":"")+Math.round(sel.closing)+" m/s", sel.status, Math.round(sel.threat||0)+"/100", Math.round(sel.threatBase||0)+"/100", sel.threatCpa?("CPA "+(sel.threatCpa.dCpa/1.852).toFixed(1)+"nm "+Math.round(sel.threatCpa.tCpa)+"s"):"—", Math.round((sel.quality??1)*100)+"%", sel.source==="ADSB"?Math.max(0,Math.round(sim.clock-(sel.lastPoll||0)))+"s ago":"—", sel.firstSeen?"T+"+Math.round(sel.firstSeen)+"s":"—"]:["—","—","—","—","—","—","—","—","—","—","—","—","—","—","—","—","—","—"];
+  dv.forEach((v,i)=>setText(detSpans[i],v));
+  setText($("det-id"), sel?sel.id:"—");
+  const ban=$("fsol-banner");
+  if(sel&&ic){ ban.textContent=`${ic.commit}  ·  ${braa(sel,ic.aspect)}  ·  ${ic.wezBand}  ·  Pk ${(ic.pk*100).toFixed(0)}%`+(sim.salvo&&salvoQualifies(sel,ic)?"  ·  SALVO ×2":""); ban.className="banner "+(ic.commit==="CLEARED"?"ok":(ic.commit==="NO SHOOT"||ic.commit==="TOO CLOSE"||ic.commit==="OUT OF WEZ")?"bad":"idle"); }
+  else { ban.textContent="NO TRACK — DESIGNATE A CONTACT"; ban.className="banner idle"; }
+  const fv=[ic?ic.commit:"—", ic?(ic.pk*100).toFixed(0)+"%":"—", sel?sel.range.toFixed(1)+" km":"—", ic?ic.tti.toFixed(0)+" s":"—", ic?ic.launchAz.toFixed(0)+"°":"—", ic?ic.iRange.toFixed(1)+" km":"—", ic?ic.closing.toFixed(0)+" m/s":"—", ic?ic.aspect:"—", ic?ic.lead.toFixed(1)+"°":"—", ic?ic.gCmd.toFixed(1)+" g":"—", ic?(ic.cbdr?"CBDR ✓":"—"):"—", ic?(ic.losRate*57.2958).toFixed(2)+"°/s":"—"];
+  fv.forEach((v,i)=>setText(fsolSpans[i],v));
+  const max=spec.rMax*1.2, pct=v=>Math.max(0,Math.min(100,(v/max)*100));
+  $("tape-rmin").style.width=pct(spec.rMin)+"%";
+  const tapeNez=$("tape-nez"); tapeNez.style.left=`calc(12px + ${pct(spec.rMin)}%)`; tapeNez.style.width=pct(spec.rNez-spec.rMin)+"%";
+  $("tape-marker").style.left=`calc(12px + ${pct(sel?sel.range:0)}%)`;
+  setText($("tape-lab"), `Rmin ${spec.rMin} · NEZ ${spec.rNez} · Rmax ${spec.rMax}`);
+  const clab=sim.mode==="FIRE"?"IN FLIGHT":sim.mode!=="LOCKED"?"LOCK":!sim.armed?"ARM":"FIRE";
+  $("btn-commit").textContent=clab; $("btn-commit").disabled=sim.mode==="FIRE"||!sel;
+  $("energy").style.width=sim.energy+"%";
+  $("energy-lab").textContent=inh?`INHIBIT ${inh}`:`WEAPON ENERGY ${sim.energy.toFixed(0)}%`;
+  const mv=[m?m.id:sim.weapon, m?m.phase:"SAFE", m?m.range.toFixed(1)+" km":"—", m?m.tgo.toFixed(1)+" s":"—", m?m.guide:"—", m?m.link:"—", m?m.motor.toFixed(0)+"%":"—", m?(m.pk*100).toFixed(0)+"%":"—", m?((m.guideSrc||"—")+"·"+(m.guideMode||"—")):"—"];
+  mv.forEach((v,i)=>setText(mslSpans[i],v));
+  renderPkCal();
+  setText($("sys-adsb"), sim.adsbSource||sim.adsbStatus);
+  setText($("sys-arm"), sim.armed?"HOT":"SAFE");
+  const wsel=$("wsel"); if(wsel && wsel.value!==sim.weapon) wsel.value=sim.weapon;
+  const acue=$("acue"); if(acue && acue.checked!==sim.autoCue) acue.checked=sim.autoCue;
+  const trn=$("trn"); if(trn){ if(trn.checked!==sim.training) trn.checked=sim.training; trn.disabled=sim.liveSeen; }
+  const ovr=$("ovr"); if(ovr && ovr.checked!==sim.override) ovr.checked=sim.override;
+  const sv=$("salvo"); if(sv && sv.checked!==sim.salvo) sv.checked=sim.salvo;
+  const sysLogHtml=sim.log.slice(0,3).map(e=>`<div class="sys-row"><span class="accent">${e.kind}</span><span style="color:var(--muted)">${e.text}</span></div>`).join("");
+  if(sysLogHtml!==lastSysLog){ $("sys-log").innerHTML=sysLogHtml; lastSysLog=sysLogHtml; }
+  setText($("ecm-jam-v"), sim.jam>5?Math.round(sim.jam)+" dB":"0 dB");
+  $("ecm-jam-bar").style.width=Math.min(100,sim.jam)+"%";
+  setText($("ecm-chaff-v"), sim.chaff>20?"DETECT":"CLEAR");
+  $("ecm-chaff-bar").style.width=Math.min(100,sim.chaff)+"%";
+  setText($("ecm-flares-v"), sim.flares>20?"DETECT":"CLEAR");
+  $("ecm-flares-bar").style.width=Math.min(100,sim.flares)+"%";
+  setText($("ecm-threat"), sim.jam>40?"COUNTERMEASURES ACTIVE":"NO THREAT");
+  setClass($("ecm-threat"), sim.jam>40?"danger":"ok");
+  $("foot-mode").textContent=sim.mode; $("foot-mode").className=sim.mode==="LOCKED"?"ok":sim.mode==="FIRE"?"danger":"accent";
+  $("foot-msg").textContent=sim.message;
+  $("foot-ll").textContent=`LAT ${sim.own.lat.toFixed(4)} LON ${sim.own.lon.toFixed(4)}${geoDefault?" · GEO DEFAULT":""}`;
+}
+
+function act(name){
+  if(name==="zoomIn") sim.radarRange=Math.max(50,sim.radarRange-50);
+  else if(name==="zoomOut") sim.radarRange=Math.min(500,sim.radarRange+50);
+  else if(name==="hdg") sim.headingUp=!sim.headingUp;
+  else if(name==="view3d"){ view3d.on=!view3d.on; radarC.style.touchAction=view3d.on?"none":""; if(view3d.on){ view3d.taz=view3d.az; view3d.tel=view3d.el; view3d.tzoom=view3d.zoom; view3d.lastAct=Date.now(); loadSatImagery(); } }
+  else if(name==="ovl"){ overlayOn=!overlayOn; localStorage.setItem("mls-overlay", overlayOn?"1":"0"); }
+  else if(name==="scan"){ sim.mode="SEARCH"; sim.selected=null; brk(); }
+  else if(name==="scanbreak"){
+    if(sim.mode==="LOCKED"||sim.mode==="FIRE"||sim.missiles.length) brk();
+    else { sim.mode="SEARCH"; sim.selected=null; brk(); }
+  }
+  else if(name==="lock") lock();
+  else if(name==="break") brk();
+  else if(name==="arm"){ sim.armed=!sim.armed; sim.message=sim.armed?"MASTER ARM — HOT":"MASTER ARM — SAFE"; if(sim.armed) sfx("arm"); }
+  else if(name==="snd"){ soundOn=!soundOn; localStorage.setItem("mls-snd", soundOn?"1":"0"); if(soundOn) sfx("arm"); }
+  else if(name==="watchMinus"){ sim.watchKm=Math.max(10,sim.watchKm-10); localStorage.setItem("mls-watch",String(sim.watchKm)); }
+  else if(name==="watchPlus"){ sim.watchKm=Math.min(250,sim.watchKm+10); localStorage.setItem("mls-watch",String(sim.watchKm)); }
+  else if(name==="fire"){ fire(); /* report auto-exports on IMPACT/MISS, after the flyout */ }
+  else if(name==="pdf"){ const n=pdf(); sim.message=n?`FSOL EXPORTED — ${n}`:"NO SOLUTION — DESIGNATE A TRACK"; }
+  else if(name==="commit"){
+    if(sim.mode!=="LOCKED"&&sim.mode!=="FIRE") lock();
+    else if(!sim.armed){ sim.armed=true; sim.message="MASTER ARM — HOT"; }
+    else if(fire()){ /* report auto-exports on IMPACT/MISS, after the flyout */ }
+  }
+  renderHUD();
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest("[data-act]"); if(b){ act(b.dataset.act); return; }
+  const tb=e.target.closest("[data-tab]"); if(tb && tb.tagName==="BUTTON"){ tab=tb.dataset.tab; renderHUD(); if(tab==="fsol"){ const f=document.querySelector(".p-fsol"); if(f) f.scrollIntoView({behavior:"smooth", block:"start"}); } return; }
+  const hx=e.target.closest("[data-hex]"); if(hx){ select(hx.dataset.hex); renderHUD(); return; }
+  const ad=e.target.closest("[data-adsb]"); if(ad){ const c=sim.adsb.find(x=>x.hex===ad.dataset.adsb); if(c){ const tr=upsertAdsb(c); select(tr.hex); tab="fsol"; renderHUD(); } }
+});
+document.addEventListener("dblclick", e=>{
+  const hx=e.target.closest("[data-hex]"); if(hx){ select(hx.dataset.hex); lock(); renderHUD(); }
+});
+document.addEventListener("change", e=>{
+  if(e.target.id==="wsel") sim.weapon=e.target.value;
+  if(e.target.id==="acue") sim.autoCue=e.target.checked;
+  if(e.target.id==="trn") sim.training=e.target.checked;
+  if(e.target.id==="ovr") sim.override=e.target.checked;
+  if(e.target.id==="salvo"){ sim.salvo=e.target.checked; try{ localStorage.setItem("mls-salvo", sim.salvo?"1":"0"); }catch(_){} }
+});
+$("btn-commit").onclick=()=>act("commit");
+$("btn-pdf").onclick=()=>act("pdf");
+$("proxy-save").onclick=()=>{ const v=$("proxy-url").value.trim().replace(/\/$/,""); sim.proxy=v; if(v) localStorage.setItem("mls-proxy",v); else localStorage.removeItem("mls-proxy"); adsbApiFails=0; pullAdsb(); };
+$("proxy-url").value=sim.proxy;
+window.addEventListener("keydown", e=>{
+  const tag=(e.target.tagName||""); if(tag==="INPUT"||tag==="SELECT") return;
+  if(e.key==="l"||e.key==="L") act("lock");
+  else if(e.key==="f"||e.key==="F") act("fire");
+  else if(e.key==="Escape") act("break");
+  else if(e.key==="a"||e.key==="A") act("arm");
+  else if(e.key==="p"||e.key==="P") act("pdf");
+  else if(e.key==="c"||e.key==="C") act("commit");
+  else if(e.key==="="||e.key==="+") act("zoomIn");
+  else if(e.key==="-"||e.key==="_") act("zoomOut");
+  else if(e.key==="n"||e.key==="N") act("hdg");
+  else if(e.key==="r"||e.key==="R"){ if(view3d.on && !REDUCED) view3d.autoRot=!view3d.autoRot; }
+});
+const radarC=$("radar"), trajC=$("traj"), wrapEl=$("radar-wrap");
+// Cache canvas CSS sizes via ResizeObserver instead of forcing layout with
+// getBoundingClientRect() on every frame (was a per-frame layout thrash).
+let radarSize={w:0,h:0}, trajSize={w:0,h:0};
+function initSizes(){
+  const rb=wrapEl.getBoundingClientRect(); radarSize={w:rb.width,h:rb.height};
+  const tb=trajC.getBoundingClientRect(); trajSize={w:tb.width,h:tb.height};
+  if(window.ResizeObserver){
+    const ro=new ResizeObserver(es=>{ for(const e of es){ if(e.target===wrapEl) radarSize={w:e.contentRect.width,h:e.contentRect.height}; if(e.target===trajC) trajSize={w:e.contentRect.width,h:e.contentRect.height}; } });
+    ro.observe(wrapEl); ro.observe(trajC);
+  }
+}
+function pick(cx,cy){
+  const b=wrapEl.getBoundingClientRect(); const cx0=b.width/2, cy0=b.height/2, maxR=Math.min(cx0,cy0)-18, scale=maxR/sim.radarRange;
+  // Un-rotate the click point into track space (drawRadar rotates the scope
+  // by rot in HDG-UP mode — without this, tap-to-select misses in HDG-UP).
+  const rot=sim.headingUp?(-sim.own.heading*Math.PI/180):0;
+  const mx=cx-b.left-cx0, my=cy-b.top-cy0;
+  const c=Math.cos(-rot), s=Math.sin(-rot);
+  const ux=mx*c-my*s, uy=mx*s+my*c;
+  let best=null;
+  for(const t of sim.tracks){ const d=Math.hypot(t.x*scale-ux, t.y*scale-uy); if(d<22&&(!best||d<best.d)) best={hex:t.hex,d}; }
+  return best&&best.hex;
+}
+radarC.onclick=e=>{ if(view3d.on){ if(Date.now()-view3d.dragT<400) return; const h=pick3d(e.clientX,e.clientY); if(h){ select(h); renderHUD(); } return; } const h=pick(e.clientX,e.clientY); if(h){ select(h); renderHUD(); } };
+radarC.ondblclick=e=>{ if(view3d.on){ if(Date.now()-view3d.dragT<400) return; const h=pick3d(e.clientX,e.clientY); if(h){ select(h); lock(); renderHUD(); } return; } const h=pick(e.clientX,e.clientY); if(h){ select(h); lock(); renderHUD(); } };
+radarC.addEventListener("wheel", e=>{ e.preventDefault(); if(view3d.on){ view3d.tzoom=Math.max(0.45,Math.min(2.6,view3d.tzoom*(e.deltaY>0?1.12:0.89))); view3d.lastAct=Date.now(); return; } sim.radarRange=Math.max(50,Math.min(500,sim.radarRange+(e.deltaY>0?50:-50))); }, {passive:false});
+// 3D camera: one-pointer drag orbits, two-pointer pinch zooms (touch + mouse)
+const ptrs=new Map();
+let pinchD0=0, pinchZoom0=1;
+radarC.addEventListener("pointerdown", e=>{
+  if(!view3d.on) return;
+  try{ radarC.setPointerCapture(e.pointerId); }catch(_){}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){ const a=[...ptrs.values()]; pinchD0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); pinchZoom0=view3d.zoom; }
+});
+radarC.addEventListener("pointermove", e=>{
+  if(!view3d.on||!ptrs.has(e.pointerId)) return;
+  const prev=ptrs.get(e.pointerId);
+  const dx=e.clientX-prev.x, dy=e.clientY-prev.y;
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1){
+    if(Math.abs(dx)+Math.abs(dy)>2) view3d.dragT=Date.now();
+    view3d.taz+=dx*0.005;
+    view3d.tel=Math.max(0.15,Math.min(1.35,view3d.tel+dy*0.003));
+    view3d.lastAct=Date.now();
+  } else if(ptrs.size===2 && pinchD0>0){
+    const a=[...ptrs.values()];
+    const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+    view3d.tzoom=Math.max(0.45,Math.min(2.6,pinchZoom0*pinchD0/Math.max(20,d)));
+    view3d.dragT=Date.now(); view3d.lastAct=Date.now();
+  }
+});
+const endPtr=e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinchD0=0; };
+radarC.addEventListener("pointerup", endPtr);
+radarC.addEventListener("pointercancel", endPtr);
+
+function drawAll(){
+  if(radarSize.w>4){ const {ctx,w,h}=sizeCanvas(radarC, radarSize.w, radarSize.h); if(ctx){ if(view3d.on){ trackMissile3d(); drawRadar3d(ctx,w,h); } else { drawRadar(ctx,w,h); drawDeto2d(ctx,w,h); } } }
+  const {ctx,w,h}=sizeCanvas(trajC, trajSize.w||300, trajSize.h||72); if(ctx) drawTraj(ctx,w,h);
+}
+let last=0, hud=0;
+function loop(ts){
+  const dt=Math.min(0.05, last?(ts-last)/1000:0.016); last=ts;
+  // Fallback: a per-frame exception must never kill the console or blank
+  // the scope — catch it, log it, keep the last good solution on screen.
+  try{ step(dt); updateDeto(dt); }catch(e){ try{ log("ERR","STEP "+(e&&e.message||e)); }catch(_){} }
+  try{
+    if(view3d.on){
+      // camera inertia: rendered az/el/zoom ease toward their targets
+      const ck=1-Math.exp(-9*dt);
+      view3d.az+=(view3d.taz-view3d.az)*ck;
+      view3d.el+=(view3d.tel-view3d.el)*ck;
+      view3d.zoom+=(view3d.tzoom-view3d.zoom)*ck;
+      // slow auto-orbit: R key forces it on; otherwise it engages after 10s idle
+      if(!REDUCED && (view3d.autoRot || Date.now()-view3d.lastAct>10000)) view3d.taz+=dt*0.06;
+    }
+    drawAll();
+    if(++hud%5===0) renderHUD();
+  }catch(e){ try{ log("ERR","RENDER "+(e&&e.message||e)); }catch(_){} }
+  requestAnimationFrame(loop);
+}
+const GEO_FALLBACK={ lat:33.9988, lon:-81.0454 };
+let geoDefault=false;
+let adsbEp="/api/adsb";
+let adsbApiFails=0;
+let adsbTimer=null;
+function adsbChain(){
+  const list=["/api/adsb"];
+  if(sim.proxy) list.push(sim.proxy);
+  return [...new Set(list.map(s=>s.replace(/\/$/,"")))];
+}
+function adsbSchedule(ms){ if(adsbTimer) clearTimeout(adsbTimer); adsbTimer=setTimeout(pullAdsb, ms); }
+async function adsbFetch(ep){
+  const ctrl=new AbortController();
+  const to=setTimeout(()=>ctrl.abort(), 7000);
+  try{
+    const r=await fetch(`${ep.replace(/\/$/,"")}?lat=${sim.own.lat}&lon=${sim.own.lon}&dist=150`, {signal:ctrl.signal});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.json();
+  } finally { clearTimeout(to); }
+}
+async function pullAdsb(){
+  const chain=adsbChain();
+  const order=[adsbEp, ...chain.filter(e=>e!==adsbEp)];
+  let sawBusy=false;
+  for(const ep of order){
+    try{
+      const j=await adsbFetch(ep);
+      const raw=j.ac||j.aircraft||[];
+      // Upstream-busy: the endpoint answered but its upstreams are down.
+      // Do NOT ingest an empty set — that would wipe live tracks off the
+      // scope. Try the next endpoint (saved custom proxy) instead.
+      if(!raw.length && j.msg){ sawBusy=true; continue; }
+      const ac=[];
+      for(const a of raw){
+        if(a.lat==null||a.lon==null||a.alt_baro==="ground") continue;
+        const alt=typeof a.alt_baro==="number"?a.alt_baro:(a.alt_geom||0);
+        ac.push({ hex:String(a.hex||"").toLowerCase(), callsign:String(a.flight||a.r||a.hex||"").trim().toUpperCase(), type:a.t||a.desc||"—", lat:a.lat, lon:a.lon, alt, gs:a.gs||0, track:a.track||0, rangeKm:hav(sim.own.lat,sim.own.lon,a.lat,a.lon), brg:brgDeg(sim.own.lat,sim.own.lon,a.lat,a.lon), mil:!!((a.dbFlags||0)&1), sq:String(a.squawk||"") });
+      }
+      ac.sort((a,b)=>a.rangeKm-b.rangeKm);
+      const isStale=!!j.stale;
+      ingest(ac.slice(0,80), "live");
+      sim.adsbLastPoll=sim.clock;
+      if(ep==="/api/adsb"){
+        adsbApiFails=0; adsbEp=ep;
+        sim.adsbStatus=isStale?"STALE":"LIVE";
+        sim.adsbSource=isStale?"cache":"live";
+        adsbSchedule(ac.length||isStale?10000:30000);
+      } else {
+        if(adsbEp==="/api/adsb" && adsbApiFails>=2) adsbEp=ep;
+        else if(adsbEp!=="/api/adsb") adsbEp=ep;
+        sim.adsbStatus=isStale?"STALE":"DEGRADED";
+        sim.adsbSource=isStale?"cache":sim.proxy;
+        adsbSchedule(30000);
+      }
+      return;
+    } catch(e){
+      if(ep==="/api/adsb") adsbApiFails++;
+      continue;
+    }
+  }
+  // No endpoint returned data. A single busy/flaky poll must not flip a
+  // healthy feed to DEGRADED — only go DEGRADED/OFFLINE after genuinely
+  // no data for 60s+ (sustained outage). Until then keep the current
+  // status (LIVE/STALE) and the last known tracks on the scope.
+  const recent=(sim.clock-(sim.adsbLastPoll ?? -1e9))<60;
+  if(recent){ adsbSchedule(10000); }
+  else if(sawBusy){ sim.adsbStatus="DEGRADED"; adsbSchedule(10000); }
+  else { sim.adsbStatus="OFFLINE"; adsbSchedule(30000); }
+}
+if(navigator.geolocation){
+  sim.adsbStatus="LOCATING";
+  navigator.geolocation.getCurrentPosition(
+    p=>{ sim.own.lat=p.coords.latitude; sim.own.lon=p.coords.longitude; pullAdsb(); },
+    ()=>{ sim.own.lat=GEO_FALLBACK.lat; sim.own.lon=GEO_FALLBACK.lon; geoDefault=true; pullAdsb(); },
+    {enableHighAccuracy:true, timeout:9000}
+  );
+} else { sim.own.lat=GEO_FALLBACK.lat; sim.own.lon=GEO_FALLBACK.lon; geoDefault=true; pullAdsb(); }
+seedTraining();
+initSizes();
+renderHUD();
+// boot splash: remove once faded (CSS animation handles the fade)
+setTimeout(()=>{ const b=$("boot"); if(b) b.remove(); }, 1600);
+requestAnimationFrame(loop);
+// Start the satellite basemap fetch in the background (non-blocking);
+// it is drawn only in 3D mode, and 3D falls back to the plain background
+// if the imagery is not ready or fails to load.
+loadSatImagery();
+window.__mls=()=>sim;
+})();
+</script>
+</body>
+</html>
